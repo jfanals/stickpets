@@ -30,7 +30,8 @@ games/      game templates, each a whole game with a "skin" (what it looks like 
             Memory, Sing Back, Spell It; Timing Jump and Blow later.
 features/   optional extras a pet can switch on: hobby while away, collection (wardrobe, shelf), songbook, fact book,
             second food (teeth), bedtime by the clock, ...
-stickpets/  the extension registry and the hooks a pet offers extensions (look.h: drawPet, petHead, reward).
+stickpets/  the extension registry, the hooks a pet offers extensions (look.h: drawPet, petHead, reward) and
+            its life at home (home_life.h: wandering, tilt, hearts on A, bounce, blinks, need bubbles).
 extensions/ (beside core/) one folder per pet or extension: a pet's pet.h (state), creature.h (how it looks), its
             life tables, scenes and game skins; family/extensions/ holds a family's own.
 sim/        the simulator, as today.

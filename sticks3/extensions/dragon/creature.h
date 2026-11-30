@@ -15,7 +15,7 @@ void flame(M5Canvas &c, int x, int y, int size, uint16_t ink);
 void cave(M5Canvas &c);
 void egg(M5Canvas &c, int shakes);
 // Draw at a set of feet, not at the centre. The home and both games use the same little dragon.
-void creature(M5Canvas &c, int x, int foot, float scale, Form form, Mood mood);
+void creature(M5Canvas &c, int x, int foot, float scale, Form form, Mood mood, bool blink = false, int flap = 0);
 float size(const Pet &p);
 
 }  // namespace dragon

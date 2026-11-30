@@ -88,7 +88,8 @@ inline void drawEgg(M5Canvas &c, int shakes) {
 }
 
 // r is the saucer's half-width; anchor y is the middle of its deck.
-inline void drawShip(M5Canvas &c, int x, int y, int r, Mood mood, Form form = PLAIN, bool thrust = false) {
+inline void drawShip(M5Canvas &c, int x, int y, int r, Mood mood, Form form = PLAIN, bool thrust = false,
+                     bool blink = false) {
   const uint16_t hull = form == CAPTAIN ? PEACH : form == EXPLORER ? MINT : form == JUNK_PILOT ? rgb(230, 147, 101) : LILAC;
   if (thrust) {
     c.fillTriangle(x - r / 3, y + r / 5, x, y + r * 4 / 5, x + r / 3, y + r / 5, COSMIC_ROSE);
@@ -109,7 +110,7 @@ inline void drawShip(M5Canvas &c, int x, int y, int r, Mood mood, Form form = PL
   c.fillEllipse(x - 1, faceY, r * 3 / 5 - 2, r * 2 / 5 - 2, MINT);
   for (int i = -1; i <= 1; i++) {
     int eyeX = x + i * (r / 3), eyeY = faceY - (i == 0 ? r / 12 : 0), eyeR = max(2, r / 9);
-    if (mood == BORED) c.fillRoundRect(eyeX - eyeR, eyeY - 1, eyeR * 2, 3, 1, DEEP);
+    if (mood == BORED || blink) c.fillRoundRect(eyeX - eyeR, eyeY - 1, eyeR * 2, 3, 1, DEEP);
     else {
       c.fillCircle(eyeX, eyeY, eyeR + 1, MILK);
       c.fillCircle(eyeX + (mood == LOW_FUEL ? -1 : 1), eyeY + 1, eyeR - 1, DEEP);

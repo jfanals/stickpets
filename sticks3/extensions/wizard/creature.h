@@ -9,7 +9,7 @@ inline constexpr uint16_t HONEY = rgb(255, 199, 112), MINT = rgb(126, 232, 208),
 
 void drawWorkshop(M5Canvas &c, const Pet &p);
 void drawRuneEgg(M5Canvas &c, int shakes);
-void drawWizard(M5Canvas &c, int x, int foot, float scale, Mood mood, Form form);
+void drawWizard(M5Canvas &c, int x, int foot, float scale, Mood mood, Form form, bool blink = false, float walk = 0);
 void drawSigil(M5Canvas &c, int x, int y, int r, uint16_t color);
 void drawCookie(M5Canvas &c, int x, int y, int r);
 void drawBook(M5Canvas &c, int x, int y, uint16_t color);

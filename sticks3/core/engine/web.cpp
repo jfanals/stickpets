@@ -3,6 +3,7 @@
 #include "../link.h"
 #include "../net.h"
 #include "../power.h"
+#include "../stickpets/home_life.h"
 #include "../stickpets/registry.h"
 #include "engine.h"
 #include "input.h"
@@ -48,6 +49,8 @@ static void (*appState)(char *, size_t);
 void stateText(char *text, size_t size) {
   size_t used = snprintf(text, size, "scene %d menu %d choice %d ", scene->id, menuOpen, choice);
   appState(text + used, size - used);
+  used = strlen(text);
+  stickpets::formatHomeLife(text + used, size - used);  // a line of its own; nothing for a pet without HomeLife
   used = strlen(text);
   stickpets::registry.formatState(text + used, size - used);
   // Which version runs, whether it is still on trial (see net.h), and whether Wi-Fi is in its storage: the Studio

@@ -23,6 +23,8 @@ Keep your colours, icons and screens in your pet's namespace: names like `PINK`,
 
 **Text on a 135-pixel screen.** Speech bubbles and the countdown don't shrink text: keep bubble lines to about 12 letters and the countdown's help short. For a second help line, draw it yourself, like `drawDinoCountdown` in [dinosaur/main.cpp](extensions/dinosaur/main.cpp). Then look at every screenshot.
 
+**Life at home.** The starter's home screen uses `HomeLife` ([Life at home](extensions/README.md#life-at-home)): your pet wanders, slides when you tilt the stick, gets hearts when you press A, bounces when you shake it, blinks and shows what it needs in a bubble, without any code of yours. Its art only needs to go where `homeLife.x()` and `homeLife.lift()` say, with its eyes shut while `homeLife.blinking()`. To change how it moves, set `homeLife.touches` in `start()`: `homeLife.touches.hop = 0;` walks instead of hopping, and `homeLife.touches.love = nullptr;` keeps A for your own idea.
+
 **Want more?** Copy what helps and leave what doesn't. Things children ask for are extensions you add to a stick's setup file, each with its own `check.sim`: a second game ([second-game](extensions/second-game/)), a fact book ([fact-book](extensions/fact-book/)), a hat ([dress-up](extensions/dress-up/)) and going to bed at night ([bedtime](extensions/bedtime/)). To make a new one, copy the closest example from `extensions/` into `family/extensions/` ([extensions/README.md](extensions/README.md), or the `make-extension` agent skill).
 
 - A mic game: [dinosaur](extensions/dinosaur/), [dragon](extensions/dragon/), [alien](extensions/alien/), [popstar](extensions/popstar/).

@@ -31,8 +31,9 @@ inline void drawEgg(M5Canvas &c, int shakes) {
   }
 }
 
-inline void drawBlob(M5Canvas &c, int x, int footY, int radius, Mood mood) {
-  bool sleepy = mood == ASLEEP || mood == TIRED;
+// blink shuts its eyes for a moment (HomeLife says when).
+inline void drawBlob(M5Canvas &c, int x, int footY, int radius, Mood mood, bool blink = false) {
+  bool sleepy = mood == ASLEEP || mood == TIRED || blink;
   bool happy = mood == HAPPY;
   int y = footY - radius;
   c.fillEllipse(x, footY, radius + 3, 4, rgb(103, 158, 141));

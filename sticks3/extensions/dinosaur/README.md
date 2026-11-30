@@ -1,13 +1,13 @@
 # Fern Hollow
 
-Shake the spotted egg to hatch a baby dinosaur. A pets it and B opens the menu; in the menu B moves on and A picks.
+Shake the spotted egg to hatch a baby dinosaur. At home it takes little steps, slides when tilted, and thumps when shaken. A pets it and B opens the menu; in the menu B moves on and A picks.
 
 - **Munch ferns** fills Food. **Stomp around** fills Stomp. **Nest nap** fills Cosy and turns the clearing to dusk for a moment. The nap ends on its own; there is no separate wake action.
 - **Dino Roar:** wake five cave echoes with short, soft roars, pausing between sounds. A works quietly without a microphone. The game checks loudness, not notes or how loudly you can yell. In the simulator, T (or `hum right` in a script) supplies a sound.
 - **Volcano Dash:** tilt to catch spotted eggs and dodge rocks. Golden eggs count for three. The round lasts up to 18 seconds, with three hearts. Hold B to leave Volcano Dash or Dino Roar. Finished games fill Stomp a little and can earn stars.
 - The dino grows into a Young dino after 8 hours and an adult after a day. Care so far decides which surprise you get: **Long-neck**, **Spiky** or **Feathered**. All three can play and be cared for after growing up.
 
-From `sticks3/`, `STICK=dinosaur sim/run` plays in a window, and `sim/check dinosaur` replays a full first day and saves five images in `sim/out/dinosaur/`. `STICK=dinosaur ./device-check` builds but does not flash a stick.
+From `sticks3/`, `STICK=dinosaur sim/run` plays in a window, and `sim/check dinosaur` replays a full first day and saves screenshots in `sim/out/dinosaur/`. `STICK=dinosaur ./device-check` builds but does not flash a stick.
 
 ## What the kit made easier, and where it didn't
 

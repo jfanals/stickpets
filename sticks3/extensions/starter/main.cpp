@@ -7,6 +7,7 @@
 #include "games/catch.h"
 #include "games/play.h"
 #include "life/actions.h"
+#include "stickpets/home_life.h"
 #include "stickpets/look.h"
 #include "stickpets/registry.h"
 
@@ -28,7 +29,7 @@ void textAt(const char *text, int y, uint16_t ink = INK) {
 
 struct Home : Scene {
   Home() : Scene(HOME) {}
-  void update(float) override;
+  void update(float dt) override;
   void draw() override;
 } home;
 
@@ -140,7 +141,12 @@ const life::Action MENU[] = {
 };
 stickpets::HomeMenu menu(MENU, sizeof MENU / sizeof MENU[0]);  // with the extensions' rows
 
-void Home::update(float) {
+// At home it wanders, hops, slides when tilted, loves A, bounces on a shake and shows what it needs. Pass touches
+// to change that: stickpets::HomeLife homeLife(pet, rules, {.hop = 0});  (core/stickpets/home_life.h)
+stickpets::HomeLife homeLife(pet, rules);
+
+void Home::update(float dt) {
+  homeLife.update(dt);  // first: it reads A and the shake while the menu is closed
   if (menuOpen) {
     if (in.b) choice = (choice + 1) % menu.count();
     if (in.a) life::runAction(menu[choice], pet), menuOpen = false;
@@ -159,14 +165,16 @@ void Home::draw() {
   const auto &mood = life::mood(pet, rules);
   drawMeadow(c, pet.asleep);
   stickpets::registry.drawRoom(c, pet);
-  drawBlob(c, W / 2, FOOT, blobRadius(), static_cast<Mood>(mood.id));
-  stickpets::registry.drawWorn(c, W / 2, FOOT, 1);
+  const int x = homeLife.x(), foot = FOOT - homeLife.lift();
+  drawBlob(c, x, foot, blobRadius(), homeLife.loving() ? HAPPY : static_cast<Mood>(mood.id), homeLife.blinking());
+  stickpets::registry.drawWorn(c, x, foot, 1);
+  homeLife.draw(c, FOOT);  // hearts, the thought bubble, Zzz
   c.fillRect(0, 0, W, 20, PANEL);
   textAt(pet.name(), 10, TFT_WHITE);
   drawBattery(c, W - 21, 6, battery, charging);
   textAt(life::stageName(pet, rules), 36, pet.asleep ? TFT_WHITE : INK);
-  if (saying.left()) drawBubble(c, said.c_str(), W / 2, 100);
-  else textAt(mood.text, 83, pet.asleep ? TFT_WHITE : INK);
+  if (saying.left()) drawBubble(c, said.c_str(), x, 100);
+  else if (!homeLife.showing()) textAt(mood.text, 83, pet.asleep ? TFT_WHITE : INK);
 
   if (menuOpen) {
     const auto &item = menu[choice];

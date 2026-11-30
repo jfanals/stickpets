@@ -7,6 +7,7 @@
 #include "engine/web.h"
 #include "games/play.h"
 #include "life/actions.h"
+#include "stickpets/home_life.h"
 #include "stickpets/look.h"
 #include "stickpets/registry.h"
 
@@ -28,7 +29,7 @@ void title(const char *text) {
 
 struct Home : Scene {
   Home() : Scene(HOME) {}
-  void update(float) override;
+  void update(float dt) override;
   void draw() override;
 } home;
 
@@ -147,9 +148,38 @@ void munch(Pet &p) {
   sound.play(jingle::crunch);
   fill(p.food, 38);
 }
+void petDino() {
+  react(PET, T("Hello, you!"));
+  fill(pet.stomp, 2);
+}
+void thump() {
+  if (!saying.left()) react(STOMP, T("Thump!"));
+}
+
+bool needBubble(M5Canvas &c, uint8_t mood, int x, int y) {
+  if (mood == HUNGRY) {
+    fern(c, x, y, 2, rgb(53, 136, 83));
+    return true;
+  }
+  if (mood == RESTLESS) {
+    track(c, x, y, 2, SALMON);
+    return true;
+  }
+  if (mood == SLEEPY) {
+    crescent(c, x, y, 8, THISTLE, TFT_WHITE);
+    return true;
+  }
+  return false;
+}
+
+constexpr float STEP_HOP = 2;
+stickpets::HomeLife homeLife(pet, rules, {
+  .hop = STEP_HOP, .love = petDino, .bounce = thump, .loveSound = jingle::chirp, .bounceSound = jingle::bump, .bubble = needBubble,
+});
+
 void stomp(Pet &p) {
   react(STOMP, T("STOMP!"));
-  sound.play(jingle::bump);
+  homeLife.bounce();
   fill(p.stomp, 40);
 }
 void nap(Pet &p) {
@@ -165,7 +195,17 @@ const life::Action MENU[] = {
 };
 stickpets::HomeMenu menu(MENU, sizeof MENU / sizeof MENU[0]);
 
-void Home::update(float) {
+void Home::update(float dt) {
+  float s = dinoSize(pet);
+  homeLife.touches.left = roundf((pet.form == FEATHERED ? 54 : 49) * s) + 3;  // tail
+  homeLife.touches.right = W - max(int(roundf(46 * s)) + 3, int(roundf(16 * s)) + 30);  // muzzle or right heart
+  bool napping = reaction == NAP && saying.left();
+  homeLife.touches.wander = homeLife.touches.slide = !napping;
+  homeLife.touches.hop = napping ? 0 : STEP_HOP;
+  homeLife.touches.love = napping ? nullptr : petDino;
+  homeLife.touches.bounce = napping ? nullptr : thump;
+  if (napping) homeLife.still();
+  homeLife.update(napping ? 0 : dt);  // a nest nap stays where it started
   if (menuOpen) {
     if (in.b) choice = (choice + 1) % menu.count();
     if (in.a) life::runAction(menu[choice], pet), menuOpen = false;
@@ -175,11 +215,6 @@ void Home::update(float) {
     saying.start(0);
     menuOpen = true;
     choice = 0;
-  } else if (in.a) {
-    react(PET, T("Hello, you!"));
-    sound.play(jingle::chirp);
-  } else if (in.shake && !saying.left()) {
-    react(STOMP, T("Thump!"));
   }
 }
 
@@ -187,30 +222,35 @@ void Home::draw() {
   const auto &mood = life::mood(pet, rules);
   unsigned long left = saying.left();
   Reaction r = left ? reaction : NONE;
-  hollow(c, r == NAP);
+  bool dozing = pet.asleep || r == NAP;
+  hollow(c, dozing);
   stickpets::registry.drawRoom(c, pet);
-  int foot = FOOT;
-  if (r == STOMP) foot -= (int)(7 * fabsf(sinf(left / 84.0f)));
-  Mood face = r == NAP ? SLEEPY : r == MUNCH ? HUNGRY : r != NONE ? HAPPY : static_cast<Mood>(mood.id);
-  drawDino(c, W / 2, foot, dinoSize(pet), static_cast<Form>(pet.form), face);
-  stickpets::registry.drawWorn(c, W / 2, foot, 1);
-  if (r == MUNCH) fern(c, 122, pet.form == LONG_NECK ? 109 : 146, 2, LICHEN);
-  if (r == STOMP) {
-    track(c, 26, 164, 1, WHEAT);
-    track(c, 113, 167, 1, WHEAT);
+  const int x = homeLife.x(), foot = FOOT - homeLife.lift();
+  Mood face = dozing ? SLEEPY : homeLife.loving() ? HAPPY : r == MUNCH ? HUNGRY :
+              r != NONE || homeLife.bouncing() ? HAPPY : static_cast<Mood>(mood.id);
+  drawDino(c, x, foot, dinoSize(pet), static_cast<Form>(pet.form), face, homeLife.blinking(), dozing ? 0 : homeLife.walk());
+  stickpets::registry.drawWorn(c, x, foot, 1);
+  homeLife.draw(c, FOOT);
+  if (r == MUNCH) fern(c, min(x + 55, W - 10), foot - (pet.form == LONG_NECK ? 65 : 28), 2, LICHEN);
+  if (r == STOMP || homeLife.bouncing()) {
+    track(c, max(x - 40, 6), FOOT - 10, 1, WHEAT);
+    track(c, min(x + 46, W - 6), FOOT - 7, 1, WHEAT);
   }
-  if (r == NAP) label(c, "z Z", 29, 111, PARCHMENT, true);
-  if (r == PET) drawHeart(c, 29, 111, 0.85f, SALMON);
+  if (r == NAP && !pet.asleep) label(c, "z Z", max(x - 38, 15), foot - 63, PARCHMENT, true);
 
   title(pet.name());
   drawBattery(c, W - 23, 9, battery, charging);
-  c.fillRoundRect(18, 32, W - 36, 21, 10, r == NAP ? BASALT : PARCHMENT);
-  {
-    font::Box box(18, 32, W - 18, 53);
-    label(c, life::stageName(pet, rules), W / 2, 42, r == NAP ? PARCHMENT : BASALT, true);
+  // Put the speech above the hearts and the long-neck's head, in place of the badge.
+  bool speechReplacesStage = left && (r == PET || pet.form == LONG_NECK);
+  if (!speechReplacesStage) {
+    c.fillRoundRect(18, 32, W - 36, 17, 8, dozing ? BASALT : PARCHMENT);
+    font::Box box(18, 32, W - 18, 49);
+    label(c, life::stageName(pet, rules), W / 2, 40, dozing ? PARCHMENT : BASALT, true);
   }
-  if (left) drawBubble(c, said.c_str(), W / 2, 83);
-  else label(c, mood.text, W / 2, 67, BASALT);
+  if (left) {
+    int speechY = r == PET && pet.form == LONG_NECK ? 50 : speechReplacesStage ? 60 : 83;
+    drawBubble(c, said.c_str(), x, speechY);
+  } else if (!homeLife.showing()) label(c, mood.text, W / 2, 67, dozing ? PARCHMENT : BASALT);
 
   if (menuOpen) {
     const auto &item = menu[choice];

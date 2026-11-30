@@ -7,6 +7,7 @@
 #include "engine/web.h"
 #include "games/play.h"
 #include "life/actions.h"
+#include "stickpets/home_life.h"
 #include "stickpets/look.h"
 #include "stickpets/registry.h"
 
@@ -17,7 +18,7 @@ enum Icon : uint8_t { PASTA, TRAIN, REST, CHEER, BALL, BACK };
 enum Screen { HATCH, NAME, HOME, PLAY, COUNTDOWN, GAME, RESULT, UPDATING };
 constexpr int FOOT = 173;
 constexpr int NAME_COUNT = sizeof NAMES / sizeof NAMES[0];
-Timed restFace, hop;
+Timed restFace;
 
 void titleAt(const char *text, int y) {
   c.setFont(font::title());
@@ -52,15 +53,11 @@ void picker(uint8_t icon, const char *label, int selected, int count) {
     c.fillEllipse(x, y, 8, 4, GOLDEN);
     c.drawLine(x - 4, y + 2, x + 4, y - 2, FOX_SHADE);
   } else if (icon == TRAIN) {
-    c.fillTriangle(x, y - 9, x - 6, y + 6, x + 6, y + 6, FOX);
-    c.drawFastHLine(x - 3, y + 1, 7, CHALK);
-    c.fillRoundRect(x - 9, y + 5, 19, 4, 2, FOX);
+    skillIcon(c, x, y, FOX);
   } else if (icon == REST) {
-    c.fillRoundRect(x - 4, y - 7, 9, 16, 3, MIST);
-    c.fillRect(x - 2, y - 10, 5, 4, LIME);
-    c.drawFastHLine(x - 2, y + 2, 5, NAVY);
+    energyIcon(c, x, y, LIME);
   } else if (icon == CHEER) {
-    drawHeart(c, x, y - 3, 1.2f, rgb(255, 157, 179));
+    spiritIcon(c, x, y, rgb(255, 157, 179));
   } else if (icon == BACK) {
     drawBackIcon(c, x, y);
   } else if (!stickpets::registry.drawIcon(c, icon, x, y)) {
@@ -71,7 +68,7 @@ void picker(uint8_t icon, const char *label, int selected, int count) {
 
 struct Home : Scene {
   Home() : Scene(HOME) {}
-  void update(float) override;
+  void update(float dt) override;
   void draw() override;
 } home;
 
@@ -176,27 +173,49 @@ void drawMatchResult() {
 
 float foxScale() { return pet.stage == ROOKIE ? 0.91f : pet.stage == STRIKER ? 1.0f : 1.08f; }
 
+void highPaw() {
+  stickpets::cuddle();
+  say(T("High paw!"), 850);
+}
+
+bool needBubble(M5Canvas &c, uint8_t mood, int x, int y) {
+  // Draw the bottle, cone or heart at its real centre instead of doubling a bar icon.
+  for (int i = 0; i < rules.moodCount; i++) {
+    const auto &rule = rules.moods[i];
+    if (rule.mood.id != mood || !rule.need || !rule.need->icon) continue;
+    rule.need->icon(c, x, y, rule.need->color);
+    return true;
+  }
+  return false;
+}
+
+// Let training and cheering share the bounce without adding another care reward.
+stickpets::HomeLife homeLife(pet, rules, {.hop = 4, .love = highPaw, .bounce = [] {}, .bubble = needBubble});
+
 void drawHomePitch() {
   drawPracticePitch(c);
   stickpets::registry.drawRoom(c, pet);
   ribbon(pet.name());
   uint16_t tag = pet.stage == ADULT && pet.form == LEGEND ? LIME : NAVY;
-  c.fillRoundRect(24, 36, 87, 23, 8, tag);
+  c.fillRoundRect(24, 34, 87, 20, 8, tag);
   {
-    font::Box box(24, 36, 111, 59);
-    centered(c, life::stageName(pet, rules), W / 2, 47, tag == LIME ? DARK : CHALK);
+    font::Box box(24, 34, 111, 54);
+    centered(c, life::stageName(pet, rules), W / 2, 44, tag == LIME ? DARK : CHALK);
   }
 
   const auto &mood = life::mood(pet, rules);
-  c.fillRoundRect(8, 69, W - 16, 22, 8, CHALK);
-  {
+  const int x = homeLife.x(), foot = FOOT - homeLife.lift();
+  const Mood face = homeLife.loving() ? READY : pet.asleep || restFace.left() ? TIRED : static_cast<Mood>(mood.id);
+  drawBall(c, max(120, x + int(38 * foxScale()) + 10), 170, 9);  // nudged along when the fox comes close
+  drawFox(c, x, foot, foxScale(), face, static_cast<Form>(pet.form), homeLife.blinking(), homeLife.walk());
+  stickpets::registry.drawWorn(c, x, foot, 1);
+  homeLife.draw(c, FOOT);
+  if (saying.left()) drawBubble(c, said.c_str(), x, 88);
+  else if (!homeLife.showing() && !homeLife.bouncing()) {
+    c.fillRoundRect(8, 69, W - 16, 22, 8, CHALK);
     font::Box box(8, 69, W - 8, 91);
-    centered(c, saying.left() ? said.c_str() : mood.text, W / 2, 80, DARK);
+    centered(c, mood.text, W / 2, 80, DARK);
   }
-  int lift = hop.left() ? (int)(6 * sinf(hop.left() * PI / 450)) : 0;
-  drawFox(c, 62, FOOT - lift, foxScale(), restFace.left() ? TIRED : static_cast<Mood>(mood.id), static_cast<Form>(pet.form));
-  stickpets::registry.drawWorn(c, 62, FOOT - lift, 1);
-  drawBall(c, 115, 164, 9);
 }
 
 void pasta(Pet &p) {
@@ -209,8 +228,7 @@ void train(Pet &p) {
   p.energy -= 8;
   p.skill = min(100.0f, p.skill + 28);
   say(T("Quick feet!"));
-  hop.start(450);
-  sound.play(jingle::jump);
+  homeLife.bounce();
   save();
 }
 void rest(Pet &p) {
@@ -223,7 +241,7 @@ void rest(Pet &p) {
 void cheer(Pet &p) {
   p.spirit = min(100.0f, p.spirit + 34);
   say(T("Go, team!"));
-  hop.start(450);
+  homeLife.bounce();
   sound.play(jingle::star);
   save();
 }
@@ -238,7 +256,10 @@ const life::Action MENU[] = {
 };
 stickpets::HomeMenu menu(MENU, sizeof MENU / sizeof MENU[0]);
 
-void Home::update(float) {
+void Home::update(float dt) {
+  homeLife.touches.left = max(35, int(38 * foxScale()));
+  homeLife.touches.right = W - int(49 * foxScale());  // the tail needs more room than the nose
+  homeLife.update(dt);
   if (menuOpen) {
     if (in.b) choice = (choice + 1) % menu.count();
     if (in.a) life::runAction(menu[choice], pet), menuOpen = false;
@@ -246,10 +267,6 @@ void Home::update(float) {
   } else if (in.b) {
     menuOpen = true;
     choice = 0;
-  } else if (in.a) {
-    say(T("High paw!"), 1100);
-    hop.start(450);
-    sound.play(jingle::chirp);
   }
 }
 

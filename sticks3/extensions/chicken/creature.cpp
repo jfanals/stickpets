@@ -10,8 +10,10 @@ constexpr uint16_t FEATHER = rgb(255, 251, 234), FEATHER_SHADE = rgb(216, 196, 2
 constexpr uint16_t COMB = rgb(232, 55, 65), COMB_LIGHT = rgb(255, 116, 109);
 constexpr uint16_t BILL = rgb(252, 163, 50), BILL_SHADE = rgb(212, 112, 37);
 
-void eye(M5Canvas &c, int x, int y, int r, Mood mood) {
-  if (mood == ASLEEP || mood == TIRED || mood == SICK) {
+void eye(M5Canvas &c, int x, int y, int r, Mood mood, bool blink = false) {
+  if (blink) {
+    c.drawFastHLine(x - r, y, 2 * r + 1, INK);
+  } else if (mood == ASLEEP || mood == TIRED || mood == SICK) {
     c.drawLine(x - r, y - 1, x, y + 1, INK);
     c.drawLine(x, y + 1, x + r, y - 1, INK);
   } else {
@@ -73,11 +75,14 @@ void drawEgg(M5Canvas &c, int shakes) {
   }
 }
 
-void drawChick(M5Canvas &c, int x, int footY, Mood mood) {
-  int y = footY - 26;
+void drawChick(M5Canvas &c, int x, int footY, Mood mood, const Pose &pose) {
+  // A waddle rocks the puff from side to side and lifts the foot it leaves behind; a peck dips it to the ground.
+  const int sway = roundf(pose.walk * 2), dip = roundf(pose.peck * 5);
   c.fillEllipse(x, footY, 22, 4, mood == ASLEEP ? NIGHT_SHADOW : SHADOW);
-  toes(c, x - 10, footY);
-  toes(c, x + 9, footY);
+  toes(c, x - 10, footY - (pose.walk > 0.4f ? 3 : 0));
+  toes(c, x + 9, footY - (pose.walk < -0.4f ? 3 : 0));
+  x += sway;
+  int y = footY - 26 + dip;
 
   // One round puff with a little tuft and wings that frame the belly.
   c.fillEllipse(x, y, 21, 21, INK);
@@ -93,19 +98,20 @@ void drawChick(M5Canvas &c, int x, int footY, Mood mood) {
   c.fillEllipse(x + 17, y + 5, 4, 7, DOWN_SHADE);
   c.fillEllipse(x - 8, y - 13, 4, 2, DOWN_LIGHT);
 
-  eye(c, x - 8, y - 4, 3, mood);
-  eye(c, x + 8, y - 4, 3, mood);
+  eye(c, x - 8, y - 4, 3, mood, pose.blink);
+  eye(c, x + 8, y - 4, 3, mood, pose.blink);
   c.fillEllipse(x - 12, y + 2, 3, 2, BLUSH);
   c.fillEllipse(x + 12, y + 2, 3, 2, BLUSH);
   c.fillTriangle(x - 5, y + 2, x + 5, y + 2, x, y + 9, INK);
   c.fillTriangle(x - 3, y + 3, x + 3, y + 3, x, y + 7, BILL);
 }
 
-void drawHen(M5Canvas &c, int x, int footY, Mood mood) {
+void drawHen(M5Canvas &c, int x, int footY, Mood mood, const Pose &pose) {
   int y = footY;
   c.fillEllipse(x, y, 30, 4, mood == ASLEEP ? NIGHT_SHADOW : SHADOW);
-  toes(c, x - 10, y);
-  toes(c, x + 10, y);
+  toes(c, x - 10, y - (pose.walk > 0.4f ? 3 : 0));
+  toes(c, x + 10, y - (pose.walk < -0.4f ? 3 : 0));
+  x += roundf(pose.walk * 2);
 
   // Two rounded tail feathers fan out behind the body.
   c.fillEllipse(x - 32, y - 43, 6, 9, INK);
@@ -123,7 +129,8 @@ void drawHen(M5Canvas &c, int x, int footY, Mood mood) {
   c.drawLine(x - 21, y - 29, x - 16, y - 26, FEATHER_SHADE);
   c.drawLine(x - 17, y - 31, x - 10, y - 28, FEATHER_SHADE);
 
-  // Comb, head and wattle make the grown-up silhouette distinct from the chick.
+  // Comb, head and wattle make the grown-up silhouette distinct from the chick. A peck tips the head down and forward.
+  x += roundf(pose.peck * 6), y += roundf(pose.peck * 16);
   c.fillCircle(x + 7, y - 57, 7, INK);
   c.fillCircle(x + 16, y - 62, 7, INK);
   c.fillCircle(x + 24, y - 59, 6, INK);
@@ -140,7 +147,7 @@ void drawHen(M5Canvas &c, int x, int footY, Mood mood) {
   c.fillTriangle(x + 29, y - 47, x + 42, y - 41, x + 29, y - 36, INK);
   c.fillTriangle(x + 30, y - 45, x + 38, y - 41, x + 30, y - 38, BILL);
   c.drawFastHLine(x + 30, y - 41, 7, BILL_SHADE);
-  eye(c, x + 20, y - 48, 4, mood);
+  eye(c, x + 20, y - 48, 4, mood, pose.blink);
   c.fillEllipse(x + 19, y - 40, 4, 2, BLUSH);
 }
 

@@ -83,7 +83,7 @@ void drawRuneEgg(M5Canvas &c, int shakes) {
   }
 }
 
-void drawWizard(M5Canvas &c, int x, int foot, float scale, Mood mood, Form form) {
+void drawWizard(M5Canvas &c, int x, int foot, float scale, Mood mood, Form form, bool blink, float walk) {
   // Drawn around the feet, so the same portrait can sit by the stove or at home.
   auto X = [&](int a) { return x + (int)roundf(a * scale); };
   auto Y = [&](int a) { return foot + (int)roundf(a * scale); };
@@ -106,8 +106,8 @@ void drawWizard(M5Canvas &c, int x, int foot, float scale, Mood mood, Form form)
   const uint16_t blush = rgb(228, 128, 125);
 
   oval(0, 0, 34, 5, NIGHT);
-  oval(-12, -5, 9, 5, fur);
-  oval(13, -5, 9, 5, fur);
+  oval(-12, walk > 0.4f ? -8 : -5, 9, 5, fur);
+  oval(13, walk < -0.4f ? -8 : -5, 9, 5, fur);
   tri(-14, -38, -34, -11, 32, -11, NIGHT);
   tri(14, -38, 32, -11, -14, -38, NIGHT);
   tri(-13, -37, -31, -12, 29, -12, robe);
@@ -128,6 +128,8 @@ void drawWizard(M5Canvas &c, int x, int foot, float scale, Mood mood, Form form)
     if (mood == DELIGHTED) {
       line(eye - 4, -45, eye, -49, NIGHT);
       line(eye, -49, eye + 4, -45, NIGHT);
+    } else if (blink) {
+      line(eye - 4, -45, eye + 4, -45, NIGHT);
     } else if (mood == LOW_MANA) {
       line(eye - 4, -45, eye + 4, -45, NIGHT);
       oval(eye, -43, 2, 2, NIGHT);

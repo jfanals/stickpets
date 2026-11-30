@@ -11,6 +11,23 @@ press a
 expect scene 2 .* stage Chick name Tempo naming 0 .* voice 78 fans 60 snacks 70 style 65
 shot home.png
 
+# The bird skips toward a tilt, says hello with hearts and bounces on a shake.
+tilt -1
+wait 2s
+expect home x (39|40) lift
+tilt 1
+wait 2s
+expect home x 10[23] lift
+tilt 0
+press a
+expect fans 62
+expect react love bubble -
+shot love.png
+shake 1
+expect fans 64
+expect react bounce
+shot bounce.png
+
 # Snack is first in the menu. The next rows are Practise, Perform, Dress up and Rest.
 press b
 press a
@@ -23,7 +40,8 @@ press b
 press b
 press b
 press a
-expect voice 82 fans 92 snacks 95
+expect voice 82 fans 96 snacks 95
+shot singing.png
 press b
 press b
 press b
@@ -37,8 +55,16 @@ press b
 press b
 press a
 expect mood Dreaming of beats voice 100 .* asleep 1
+wait 1.5s
+expect home x 61 lift 0 react - bubble zzz
+shot asleep.png
+tilt -1
+wait 6s
+expect home x 61 lift 0 react - bubble zzz
+tilt 0
 press a
 expect asleep 0
+expect react - bubble -
 
 # Play -> Sing it back. Hum the current note in all four rounds.
 press b
@@ -107,7 +133,9 @@ expect snacks 76
 clock +7h
 wait 3s
 expect stage Busker name Tempo naming 0 mood Voice needs rest .* bestSing 4 bestRhythm 8
+expect bubble Voice
 shot adult.png
+shot bubble.png
 
 # The style and both bests are part of the popstar save, not just scene state.
 power

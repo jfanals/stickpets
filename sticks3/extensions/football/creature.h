@@ -17,6 +17,26 @@ inline void centered(M5Canvas &c, const char *text, int x, int y, uint16_t color
   c.drawString(tr(text), x, y);
 }
 
+inline void energyIcon(M5Canvas &c, int x, int y, uint16_t color) {
+  c.fillRoundRect(x - 5, y - 8, 11, 18, 4, NAVY);
+  c.fillRoundRect(x - 4, y - 7, 9, 16, 3, MIST);
+  c.fillRect(x - 2, y - 10, 5, 4, color);
+  c.drawFastHLine(x - 2, y + 2, 5, NAVY);
+}
+
+inline void skillIcon(M5Canvas &c, int x, int y, uint16_t color) {
+  c.fillTriangle(x, y - 10, x - 7, y + 6, x + 7, y + 6, NAVY);
+  c.fillTriangle(x, y - 7, x - 5, y + 5, x + 5, y + 5, color);
+  c.drawFastHLine(x - 3, y + 1, 7, CHALK);
+  c.fillRoundRect(x - 9, y + 5, 19, 4, 2, NAVY);
+  c.drawFastHLine(x - 6, y + 6, 13, color);
+}
+
+inline void spiritIcon(M5Canvas &c, int x, int y, uint16_t color) {
+  drawHeart(c, x, y - 3, 1.3f, NAVY);
+  drawHeart(c, x, y - 3, 1.05f, color);
+}
+
 inline void pentagon(M5Canvas &c, int x, int y, int r, uint16_t color) {
   int a = r * 95 / 100, b = r * 31 / 100, d = r * 59 / 100, e = r * 81 / 100;
   c.fillTriangle(x, y - r, x + a, y - b, x - a, y - b, color);
@@ -83,7 +103,8 @@ inline void drawEgg(M5Canvas &c, int shakes) {
   }
 }
 
-inline void drawFox(M5Canvas &c, int x, int foot, float scale, Mood mood, Form form = PLAIN) {
+inline void drawFox(M5Canvas &c, int x, int foot, float scale, Mood mood, Form form = PLAIN,
+                    bool blink = false, float walk = 0) {
   auto s = [scale](int n) { return (int)roundf(n * scale); };
   auto px = [&](int n) { return x + s(n); };
   auto py = [&](int n) { return foot + s(n); };
@@ -104,14 +125,16 @@ inline void drawFox(M5Canvas &c, int x, int foot, float scale, Mood mood, Form f
                          : form == FREESTYLER ? rgb(183, 154, 239) : rgb(79, 203, 188);
   const uint16_t trim = form == PRO ? CHALK : NAVY;
   ellipse(0, 0, 37, 5, rgb(36, 106, 89));
-  ellipse(27, -15, 16, 10, DARK);
-  ellipse(26, -16, 15, 8, FOX_SHADE);
-  ellipse(37, -18, 8, 9, DARK);
-  ellipse(37, -18, 6, 7, CREAM);
-  ellipse(-11, -3, 10, 5, DARK);
-  ellipse(11, -3, 10, 5, DARK);
-  line(-15, -3, -9, -3, CHALK);
-  line(9, -3, 15, -3, CHALK);
+  int tail = roundf(walk * 3);
+  ellipse(27, -15 + tail, 16, 10, DARK);
+  ellipse(26, -16 + tail, 15, 8, FOX_SHADE);
+  ellipse(37, -18 + tail, 8, 9, DARK);
+  ellipse(37, -18 + tail, 6, 7, CREAM);
+  for (int side : {-1, 1}) {
+    int shoe = side * 11, step = walk * side > .4f ? 3 : 0;
+    ellipse(shoe, -3 - step, 10, 5, DARK);
+    line(shoe - 3, -3 - step, shoe + 3, -3 - step, CHALK);
+  }
   ellipse(-18, -14, 7, 7, DARK);
   ellipse(-18, -14, 5, 5, FOX);
   ellipse(16, -13, 7, 7, DARK);
@@ -146,7 +169,7 @@ inline void drawFox(M5Canvas &c, int x, int foot, float scale, Mood mood, Form f
 
   for (int side : {-1, 1}) {
     int eye = side * 11;
-    if (mood == TIRED) {
+    if (blink || mood == TIRED) {
       line(eye - 4, -41, eye + 4, -41, NAVY);
       line(eye - 3, -42, eye + 3, -42, NAVY);
     } else {

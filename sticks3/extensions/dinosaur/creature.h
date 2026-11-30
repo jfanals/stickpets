@@ -16,6 +16,6 @@ void crescent(M5Canvas &c, int x, int y, int radius, uint16_t color, uint16_t ba
 void hollow(M5Canvas &c, bool evening = false);
 void egg(M5Canvas &c, int x, int y, float scale, int cracks = 0, bool golden = false);
 void hatchNest(M5Canvas &c, int shakes);
-void drawDino(M5Canvas &c, int x, int foot, float scale, Form form, Mood mood);
+void drawDino(M5Canvas &c, int x, int foot, float scale, Form form, Mood mood, bool blink = false, float walk = 0);
 float dinoSize(const Pet &p);
 }  // namespace dinosaur

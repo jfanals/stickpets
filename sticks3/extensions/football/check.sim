@@ -12,28 +12,47 @@ wait 1400ms
 expect scene 2 .* stage Rookie name Zip mood Match ready! energy 74 skill 60 spirit 66
 shot home.png
 
+# The fox slides into both touchlines, takes a high paw, and jumps when shaken.
+tilt -1
+wait 2s
+expect home x 35 lift
+tilt 1
+wait 2s
+expect home x 9[01] lift
+tilt 0
+press a
+expect spirit 68
+expect react love bubble -
+shot love.png
+shake 1
+expect spirit 68
+expect lift [1-9][0-9]? react bounce
+shot bounce.png
+
 # Let the needs drop enough for each action to make a visible difference.
 clock +6h
 wait 100ms
-expect energy 59 skill 54 spirit 5[56]
+expect energy 59 skill 54 spirit 5[78]
 press b
 press a
-expect energy 91 skill 54 spirit 5[56]
-press b
-press b
-press a
-expect energy 83 skill 82 spirit 5[56]
-press b
+expect energy 91 skill 54 spirit 5[78]
 press b
 press b
 press a
-expect energy 100 skill 82 spirit 5[56]
-press b
+expect energy 83 skill 82 spirit 5[78]
+expect react bounce
 press b
 press b
 press b
 press a
-expect energy 100 skill 82 spirit (89|90)
+expect energy 100 skill 82 spirit 5[78]
+press b
+press b
+press b
+press b
+press a
+expect energy 100 skill 82 spirit (91|92)
+expect react bounce
 
 # Penalty: aim away from the keeper, charge up, and kick.
 press b
@@ -133,4 +152,11 @@ power
 power
 wait 2s
 expect scene 2 .* stage Legend name Zip .* stars 4 penalty 2 keepy 5
+
+# Rest is a water break, so low Energy calls for the bottle thought bubble.
+clock +7h
+wait 100ms
+expect energy 22
+expect bubble Energy
+shot bubble.png
 state

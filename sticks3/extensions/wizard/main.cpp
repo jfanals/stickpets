@@ -7,6 +7,7 @@
 #include "engine/web.h"
 #include "games/play.h"
 #include "life/actions.h"
+#include "stickpets/home_life.h"
 #include "stickpets/look.h"
 #include "stickpets/registry.h"
 
@@ -16,7 +17,7 @@ enum Icon : uint8_t { COOKIE, BOOK, FLASK, PLAY_ICON, SPELL_ICON, BACK_ICON };
 
 namespace {
 enum Screen { HATCH, NAME, HOME, STUDY, PLAY, COUNTDOWN, GAME, RESULT, UPDATING };
-constexpr int FOOT = 173, PICKER = 193, HATCH_STEPS = 12;
+constexpr int FOOT = 177, PICKER = 193, HATCH_STEPS = 12;
 constexpr int NAME_COUNT = sizeof NAMES / sizeof NAMES[0];
 constexpr const char *FACTS[] = {
   T("Stargazing: The Moon does not make its own light. It reflects light from the Sun."),
@@ -57,7 +58,7 @@ void picker(Icon icon, const char *label, int index, int count) {
 
 struct Home : Scene {
   Home() : Scene(HOME) {}
-  void update(float) override;
+  void update(float dt) override;
   void draw() override;
 } home;
 
@@ -167,10 +168,43 @@ stickpets::HomeMenu menu(MENU, sizeof MENU / sizeof MENU[0]);
 
 float wizardScale() { return pet.stage == ADULT ? 1.11f : pet.stage == APPRENTICE ? 1.00f : 0.91f; }
 
+void spark() {
+  stickpets::cuddle();
+  cheer(PLAY_ICON, T("Tiny sparks!"));
+}
+
+bool needBubble(M5Canvas &c, uint8_t mood, int x, int y) {
+  if (mood == HUNGRY) drawCookie(c, x, y, 9);
+  else if (mood == LOW_MANA) drawFlask(c, x, y);
+  else if (mood == RESTLESS) drawBook(c, x, y, LILAC);
+  else return false;
+  return true;
+}
+
+// Small shuffling steps; a tap or a shake still makes a little spell.
+stickpets::HomeLife homeLife(pet, rules, {.hop = 2, .love = spark, .bounce = spark,
+                                          .bounceSound = jingle::chirp, .bubble = needBubble});
+
 void drawHome() {
   const auto &mood = life::mood(pet, rules);
   drawWorkshop(c, pet);
   stickpets::registry.drawRoom(c, pet);
+  const int x = homeLife.x(), foot = FOOT - homeLife.lift();
+  const bool reaction = cheering.left();
+  const Mood face = reaction || homeLife.loving() ? DELIGHTED : pet.asleep ? LOW_MANA : static_cast<Mood>(mood.id);
+  drawWizard(c, x, foot, wizardScale(), face, static_cast<Form>(pet.form),
+             pet.asleep || homeLife.blinking(), homeLife.walk());
+  stickpets::registry.drawWorn(c, x, foot, 1);
+  homeLife.draw(c, FOOT);
+  if (reaction) {
+    int side = x > W / 2 ? -1 : 1;
+    if (prop == PLAY_ICON) {
+      drawSigil(c, x + side * 43, foot - 55, 5, HONEY);
+      drawSigil(c, x + side * 52, foot - 71, 4, LILAC);
+    } else {
+      iconAt(prop, x + side * 43, foot - 28);
+    }
+  }
   c.fillRect(0, 0, W, 25, NIGHT);
   c.setFont(font::title());
   c.setTextDatum(middle_left);
@@ -180,27 +214,18 @@ void drawHome() {
     c.drawString(tr(pet.name()), 9, 13);
   }
   drawBattery(c, W - 24, 8, battery, charging);
-  textAt(life::stageName(pet, rules), 35, pet.stage == ADULT ? HONEY : MUTED, pet.stage == ADULT);
-  c.fillRoundRect(9, 45, W - 18, 18, 7, NIGHT);
-  {
-    font::Box box(9, 45, W - 9, 63);
-    textAt(saying.left() ? said.c_str() : mood.text, 54);
-  }
-  bool reaction = cheering.left();
-  int bob = reaction ? sinf(frameAt / 100.0f) * 2 : 0;
-  drawWizard(c, W / 2, FOOT + bob, wizardScale(), reaction ? DELIGHTED : static_cast<Mood>(mood.id), static_cast<Form>(pet.form));
-  if (scene == &home) stickpets::registry.drawWorn(c, W / 2, FOOT + bob, 1);
-  if (reaction) {
-    if (prop == PLAY_ICON) {
-      drawSigil(c, 23, 112, 5, HONEY);
-      drawSigil(c, 110, 105, 4, LILAC);
-    } else {
-      iconAt(prop, 107, 145 - bob);
-    }
+  textAt(life::stageName(pet, rules), 30, pet.stage == ADULT ? HONEY : MUTED);
+  if (!homeLife.loving() && (saying.left() || !homeLife.showing())) {
+    c.fillRoundRect(9, 39, W - 18, 16, 7, NIGHT);
+    font::Box box(9, 39, W - 9, 55);
+    textAt(saying.left() ? said.c_str() : mood.text, 47);
   }
 }
 
-void Home::update(float) {
+void Home::update(float dt) {
+  homeLife.touches.left = int(roundf(39 * wizardScale())) + 2;
+  homeLife.touches.right = W - 1 - homeLife.touches.left;
+  homeLife.update(dt);
   if (menuOpen) {
     if (in.b) choice = (choice + 1) % menu.count();
     if (in.a) {
@@ -212,9 +237,6 @@ void Home::update(float) {
   } else if (in.b) {
     menuOpen = true;
     choice = 0;
-  } else if (in.a || in.shake) {
-    cheer(PLAY_ICON, T("Tiny sparks!"));
-    sound.play(jingle::chirp);
   }
 }
 void Home::draw() {

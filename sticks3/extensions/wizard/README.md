@@ -1,6 +1,6 @@
 # Wizard apprentice
 
-Raise a little night familiar in its workshop. Shake the Rune Egg (or tap A) until it hatches, then use B to browse names and A to pick. On Home, A or a shake makes the familiar sparkle. B opens the menu; B moves, A picks, and holding B backs out.
+Raise a little night familiar in its workshop. Shake the Rune Egg (or tap A) until it hatches, then use B to browse names and A to pick. At home the familiar shuffles around the workshop and slides when tilted. Tap A for hearts and sparks, or shake for a sparkling bounce. B opens the menu; B moves, A picks, and holding B backs out.
 
 - **Eat:** a star cookie restores Snacks. Only staying low on Snacks can make the wizard unwell.
 - **Study:** a book restores Curiosity, adds a spine to the shelf and opens a short real-world fact. The five facts cycle, so a favorite comes around again.

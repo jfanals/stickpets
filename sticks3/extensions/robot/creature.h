@@ -88,18 +88,20 @@ inline void drawPod(M5Canvas &c, int shakes) {
 }
 
 // Foot-relative so all stages (and the smaller arcade cameo) stand on the same floor.
-inline void drawRobot(M5Canvas &c, int x, int foot, float size, Mood mood, Form form) {
+inline void drawRobot(M5Canvas &c, int x, int foot, float size, Mood mood, Form form,
+                      bool blink = false, float lean = 0) {
   const int y = foot - 73 * size;
-  const auto X = [=](int n) { return x + int(n * size); };
+  // Lean the shell into a tilt without shifting the feet.
+  const auto X = [=](int n, int height) { return x + int(n * size) + roundf(lean * max(0, 61 - height) / 11); };
   const auto Y = [=](int n) { return y + int(n * size); };
   const auto S = [=](int n) { return max(1, int(n * size)); };
   const auto box = [&](int a, int b, int w, int h, int r, uint16_t ink) {
-    c.fillRoundRect(X(a), Y(b), S(w), S(h), S(r), ink);
+    c.fillRoundRect(X(a, b), Y(b), S(w), S(h), S(r), ink);
   };
   const auto line = [&](int x1, int y1, int x2, int y2, uint16_t ink) {
-    c.drawLine(X(x1), Y(y1), X(x2), Y(y2), ink);
+    c.drawLine(X(x1, y1), Y(y1), X(x2, y2), Y(y2), ink);
   };
-  const auto dot = [&](int a, int b, int r, uint16_t ink) { c.fillCircle(X(a), Y(b), S(r), ink); };
+  const auto dot = [&](int a, int b, int r, uint16_t ink) { c.fillCircle(X(a, b), Y(b), S(r), ink); };
   const uint16_t shell = form == SHINY ? rgb(255, 235, 166) : form == RUSTY_COOL ? rgb(224, 159, 118) :
                          form == PATCHED ? rgb(203, 188, 248) : PAPER;
   const uint16_t trim = form == SHINY ? HONEY : form == RUSTY_COOL ? rgb(176, 103, 87) :
@@ -121,7 +123,7 @@ inline void drawRobot(M5Canvas &c, int x, int foot, float size, Mood mood, Form 
   box(-20, 41, 40, 23, 7, trim);
   box(-17, 43, 34, 15, 5, shell);
   box(-8, 47, 16, 12, 3, SCREEN);
-  boltIcon(c, x, Y(53), S(4), light);
+  boltIcon(c, X(0, 47), Y(53), S(4), light);
   line(0, 17, 0, 5, FAINT);
   dot(0, 4, 5, light);
   dot(-1, 2, 1, PAPER);
@@ -132,7 +134,9 @@ inline void drawRobot(M5Canvas &c, int x, int foot, float size, Mood mood, Form 
   line(-16, 21, 16, 21, STEEL);
   for (int side : {-1, 1}) {
     int eye = side * 11;
-    if (mood == HAPPY) {
+    if (blink) {
+      line(eye - 3, 29, eye + 3, 29, light);
+    } else if (mood == HAPPY) {
       box(eye - 2, 25, 5, 8, 2, light);
       dot(eye - 1, 25, 1, PAPER);
     } else if (mood == GLITCHY) {
@@ -164,7 +168,7 @@ inline void drawRobot(M5Canvas &c, int x, int foot, float size, Mood mood, Form 
     for (int side : {-1, 1}) dot(side * 27, 21, 2, SCREEN);
     line(-22, 24, 22, 24, PEACH);  // tinted visor strip
   } else if (form == SHINY) {
-    spark(c, X(-35), Y(10), S(6), HONEY);
-    spark(c, X(37), Y(18), S(4), PAPER);
+    spark(c, X(-35, 10), Y(10), S(6), HONEY);
+    spark(c, X(37, 18), Y(18), S(4), PAPER);
   }
 }

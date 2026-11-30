@@ -7,6 +7,7 @@
 #include "engine/web.h"
 #include "games/play.h"
 #include "life/actions.h"
+#include "stickpets/home_life.h"
 #include "stickpets/look.h"
 #include "stickpets/registry.h"
 
@@ -17,7 +18,7 @@ using namespace dragon;
 
 Pet pet;
 enum Screen { HATCH, NAME, HOME, PLAY, COUNTDOWN, GAME, RESULT, UPDATING };
-enum Reaction { NONE, ROASTING, PUFFING, NAPPING, PETTING };
+enum Reaction { NONE, ROASTING, PUFFING, NAPPING, PURRING };
 constexpr int FOOT = 171, MENU_Y = 193;
 constexpr int NAME_COUNT = sizeof NAMES / sizeof NAMES[0];
 Reaction reaction = NONE;
@@ -25,7 +26,7 @@ unsigned long reactionAt = 0;
 
 struct Home : Scene {
   Home() : Scene(HOME) {}
-  void update(float) override;
+  void update(float dt) override;
   void draw() override;
 } home;
 
@@ -164,7 +165,36 @@ const life::Action MENU[] = {
 };
 stickpets::HomeMenu menu(MENU, sizeof MENU / sizeof MENU[0]);
 
-void Home::update(float) {
+void petDragon() {
+  bool happier = pet.happy < 100;
+  stickpets::reward(stickpets::Reward::FUN, 3);
+  reaction = PURRING;
+  say(T("Prrr!"));
+  if (happier) save();  // a purr alone changes nothing worth writing to flash
+}
+
+bool needBubble(M5Canvas &c, uint8_t mood, int x, int y) {
+  if (mood != COLD) return false;
+  flame(c, x, y + 3, 11, rgb(216, 73, 40));
+  return true;
+}
+
+constexpr float WING_HOP = 9;
+stickpets::HomeLife homeLife(pet, rules, {
+  .hop = WING_HOP, .love = petDragon, .loveSound = jingle::chirp, .bubble = needBubble,
+});
+
+void Home::update(float dt) {
+  float s = size(pet);
+  homeLife.touches.left = roundf(48 * s) + 3;       // wing
+  homeLife.touches.right = W - roundf(54 * s) - 3;  // tail
+  bool napping = reaction == NAPPING && saying.left();
+  homeLife.touches.wander = homeLife.touches.slide = !napping;
+  homeLife.touches.hop = napping ? 0 : WING_HOP;
+  homeLife.touches.love = napping ? nullptr : petDragon;
+  homeLife.touches.bounce = napping ? nullptr : stickpets::cuddle;
+  if (napping) homeLife.still();
+  homeLife.update(napping ? 0 : dt);  // a hoard nap stays where it started
   if (menuOpen) {
     if (in.b) choice = (choice + 1) % menu.count();
     if (in.a) life::runAction(menu[choice], pet), menuOpen = false;
@@ -172,11 +202,6 @@ void Home::update(float) {
   } else if (in.b) {
     menuOpen = true;
     choice = 0;
-  } else if (in.a) {
-    bool happier = pet.happy < 100;
-    pet.happy = min(100.0f, pet.happy + 3);
-    react(PETTING, T("Prrr!"));
-    if (happier) save();  // a purr alone changes nothing worth writing to flash
   }
 }
 
@@ -186,20 +211,25 @@ void Home::draw() {
   if (r == NONE) reaction = NONE;
   cave(c);
   stickpets::registry.drawRoom(c, pet);
-  int foot = FOOT;
-  if (r == PUFFING || r == PETTING) foot -= max(0, 5 - abs((int)(frameAt - reactionAt) - 150) / 30);
-  creature(c, W / 2, foot, size(pet), static_cast<Form>(pet.form), r == NAPPING ? DOZING : (r != NONE ? CHEERY : static_cast<Mood>(mood.id)));
-  stickpets::registry.drawWorn(c, W / 2, foot, 1);
-  if (r == NAPPING) label(c, "z Z", 106, 111, CREAM, true);
+  const int x = homeLife.x(), foot = FOOT - homeLife.lift();
+  bool dozing = pet.asleep || r == NAPPING;
+  Mood face = dozing ? DOZING : r != NONE || homeLife.loving() || homeLife.bouncing() ? CHEERY : static_cast<Mood>(mood.id);
+  int flap = dozing ? 0 : roundf(homeLife.walk() * 4);
+  if (r == PUFFING) flap += max(0, 5 - abs((int)(frameAt - reactionAt) - 150) / 30);
+  creature(c, x, foot, size(pet), static_cast<Form>(pet.form), face, homeLife.blinking(), flap);
+  stickpets::registry.drawWorn(c, x, foot, 1);
+  homeLife.draw(c, FOOT);
+  if (r == NAPPING && !pet.asleep) label(c, "z Z", min(x + 39, W - 15), foot - 60, CREAM, true);
   if (r == ROASTING) {
-    flame(c, 31, 155, 13, EMBER);
-    pepper(c, 31, 131, rgb(255, 118, 115));
+    int pepperX = max(x - 36, 10);
+    flame(c, pepperX, foot - 16, 13, EMBER);
+    pepper(c, pepperX, foot - 40, rgb(255, 118, 115));
   }
   if (r == PUFFING) {
-    flame(c, 29, 135, 8, EMBER);
-    gem(c, 22, 123, 3, GOLDEN);
+    int flameX = max(x - 38, 12);
+    flame(c, flameX, foot - 36, 8, EMBER);
+    gem(c, flameX - 7, foot - 48, 3, GOLDEN);
   }
-  if (r == PETTING) drawHeart(c, 105, 107, 0.8f, EMBER);
 
   c.fillRect(0, 0, W, 24, ROCK);
   {
@@ -207,9 +237,9 @@ void Home::draw() {
     label(c, pet.name(), W / 2, 12, CREAM, true);
   }
   drawBattery(c, W - 21, 8, battery, charging);
-  label(c, life::stageName(pet, rules), W / 2, 39, MIST);
-  if (saying.left()) drawBubble(c, said.c_str(), W / 2, 93);
-  else label(c, mood.text, W / 2, 69, CREAM, true);
+  if (r != PURRING) label(c, life::stageName(pet, rules), W / 2, 39, MIST);
+  if (saying.left()) drawBubble(c, said.c_str(), x, r == PURRING ? 56 : 93);
+  else if (!homeLife.showing()) label(c, mood.text, W / 2, 69, CREAM, true);
 
   if (menuOpen) {
     label(c, T("A: choose   B: next"), W / 2, 184);

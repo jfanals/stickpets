@@ -12,25 +12,45 @@ expect scene 2 .* stage Kit name Bolt mood Ready to roll! battery 82 oil 88 fun 
 shot home.png
 
 clock +12h
-wait 1s
+wait 2s
 expect stage Rookie .* mood Can we play\? battery 34 oil 52 fun 20
+
+# Let the growth saying clear, then slide and try both home reactions.
+expect bubble Fun
+shot bubble.png
+tilt -1
+wait 2s
+expect home x 42 lift
+tilt 1
+wait 2s
+expect home x 9[23] lift
+tilt 0
+press a
+expect fun 22
+expect react love bubble -
+shot love.png
+shake 1
+expect fun 24
+expect lift [1-9][0-9]? react bounce
+shot bounce.png
+
 # Charge (item 0), Oil (item 1), Shake out bugs (item 2).
 press b
 press a
-expect scene 2 .* battery 100 oil 52 fun 20
+expect scene 2 .* battery 100 oil 52 fun 24
 press b
 press b
 press a
-expect scene 2 .* battery 100 oil 100 fun 20
+expect scene 2 .* battery 100 oil 100 fun 24
 press b
 press b
 press b
 press a
-expect scene 7 .* fun 20 .* bugs 0
+expect scene 7 .* fun 24 .* bugs 0
 shake 3
 expect scene 7 .* bugs 3
 shake 3
-expect scene 2 .* mood Ready to roll! battery 100 oil 100 fun 55 .* bugs 6
+expect scene 2 .* mood Ready to roll! battery 100 oil 100 fun 59 .* bugs 6
 
 # Play opens a separate picker. The headless seed starts Beep Sequence with B B B, then B B B A.
 press b
@@ -57,7 +77,7 @@ press a
 expect scene 5 .* game Beep Sequence score 2
 # Let the next round time out once it finishes showing.
 wait 8s
-expect scene 6 .* fun 80 stars 1 bestBeep 2 bestPath 0 game Beep Sequence score 2
+expect scene 6 .* fun 84 stars 1 bestBeep 2 bestPath 0 game Beep Sequence score 2
 press a
 
 # Code Path: A rolls, B turns clockwise. Each route gets one battery.

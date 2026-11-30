@@ -19,15 +19,38 @@ expect mood My fire is low! food 50 fire 24 joy 49
 press b
 press a
 expect food 86 fire 24 joy 49
+
+# Home life: a low fire, a slide each way, a purr and a bounce.
+wait 3s
+expect bubble Fire
+shot need.png
+tilt -1
+wait 2s
+expect home x 4[34] lift
+tilt 1
+wait 2s
+expect home x 8[67] lift
+tilt 0
+press a
+expect food 86 fire 24 joy 52
+expect react love bubble -
+shot love.png
+wait 2s
+shake 1
+wait 150ms
+expect food 86 fire 24 joy 54
+expect react bounce
+shot bounce.png
+
 press b
 press b
 press a
-expect food 86 fire 64 joy 49
+expect food 86 fire 64 joy 54
 press b
 press b
 press b
 press a
-expect food 86 fire 64 joy 87
+expect food 86 fire 64 joy 92
 wait 3s
 
 # Flame Breath: one lantern per puff even when the first sound lasts a while.

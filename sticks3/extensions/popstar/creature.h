@@ -64,7 +64,7 @@ inline void drawEgg(M5Canvas &c, int shakes) {
 // Draw the same little songbird on its home stage and as the mascot in both games.
 // px/py scale the artwork around the feet, so the smaller bird fits below the game UI.
 inline void drawBird(M5Canvas &c, int x, int foot, int scale, Mood mood, Form form,
-                     uint8_t outfit, bool singing = false) {
+                     uint8_t outfit, bool singing = false, bool blink = false, float walk = 0) {
   const auto s = [scale](int n) { return n * scale / 100; };
   const auto px = [x, s](int dx) { return x + s(dx); };
   const auto py = [foot, s](int dy) { return foot + s(dy); };
@@ -82,8 +82,8 @@ inline void drawBird(M5Canvas &c, int x, int foot, int scale, Mood mood, Form fo
   };
 
   ellipse(0, 0, 36, 5, PLUM);
-  ellipse(-11, -3, 9, 4, GOLD);
-  ellipse(12, -3, 9, 4, GOLD);
+  ellipse(-11, walk > 0.3f ? -7 : -3, 9, 4, GOLD);
+  ellipse(12, walk < -0.3f ? -7 : -3, 9, 4, GOLD);
   triangle(-44, -29, -17, -27, -10, -7, PLUM);
   triangle(-39, -26, -10, -25, -13, -9, BERRY);
   triangle(-41, -37, -14, -28, -13, -10, PLUM);
@@ -127,7 +127,7 @@ inline void drawBird(M5Canvas &c, int x, int foot, int scale, Mood mood, Form fo
   for (int side : {-1, 1}) {
     const int eye = 3 + side * 12;
     ellipse(3 + side * 18, -39, 4, 2, CORAL);
-    if (mood == ASLEEP || mood == HOARSE) {
+    if (blink || mood == ASLEEP || mood == HOARSE) {
       line(eye - 4, -49, eye, -46, PLUM);
       line(eye, -46, eye + 4, -49, PLUM);
     } else {

@@ -7,6 +7,7 @@
 #include "games/catch.h"
 #include "games/play.h"
 #include "life/actions.h"
+#include "stickpets/home_life.h"
 #include "stickpets/look.h"
 #include "stickpets/registry.h"
 
@@ -26,7 +27,7 @@ void textAt(const char *text, int y, uint16_t ink = INK) {
 
 struct Home : Scene {
   Home() : Scene(HOME) {}
-  void update(float) override;
+  void update(float dt) override;
   void draw() override;
 } home;
 
@@ -143,7 +144,34 @@ const life::Action MENU[] = {
 };
 stickpets::HomeMenu menu(MENU, sizeof MENU / sizeof MENU[0]);
 
-void Home::update(float) {
+// What it thinks of when it needs something: corn, a game, a nap.
+bool needBubble(M5Canvas &c, uint8_t mood, int x, int y) {
+  if (mood == HUNGRY) {  // a cob of corn in its husk
+    c.fillEllipse(x + 1, y - 1, 5, 10, INK);
+    c.fillEllipse(x + 1, y - 1, 4, 9, GOLDEN);
+    for (int k = -6; k <= 4; k += 3) c.drawFastHLine(x - 2, y + k, 6, rgb(222, 160, 40));
+    c.fillTriangle(x - 7, y - 2, x + 1, y + 10, x - 1, y + 3, LEAF);
+    c.fillTriangle(x + 9, y - 2, x + 1, y + 10, x + 3, y + 3, LEAF);
+    return true;
+  }
+  if (mood == BORED) return drawPlayIcon(c, x, y), true;
+  if (mood == TIRED) return c.fillCircle(x, y, 8, GOLDEN), c.fillCircle(x + 4, y - 3, 7, TFT_WHITE), true;
+  return false;
+}
+
+// It waddles about instead of hopping, and pecks at the ground while it stands still.
+stickpets::HomeLife homeLife(pet, rules);
+
+float peck() {
+  if (pet.asleep || homeLife.walk() || homeLife.loving() || homeLife.bouncing()) return 0;
+  unsigned long p = frameAt % 4700;
+  return p < 300 ? sinf(p * PI / 300) : p >= 420 && p < 720 ? sinf((p - 420) * PI / 300) : 0;  // peck-peck
+}
+
+void Home::update(float dt) {
+  homeLife.touches.left = pet.stage == HEN ? 48 : 30;
+  homeLife.touches.right = W - (pet.stage == HEN ? 46 : 33);
+  homeLife.update(dt);
   if (menuOpen) {
     if (in.b) choice = (choice + 1) % menu.count();
     if (in.a) life::runAction(menu[choice], pet), menuOpen = false;
@@ -160,14 +188,18 @@ void Home::draw() {
   const auto &mood = life::mood(pet, rules);
   drawMeadow(c, pet.asleep);
   stickpets::registry.drawRoom(c, pet);
-  if (pet.stage == HEN) drawHen(c, W / 2, FOOT, static_cast<Mood>(mood.id));
-  else drawChick(c, W / 2, FOOT, static_cast<Mood>(mood.id));
+  const int x = homeLife.x(), foot = FOOT - homeLife.lift();
+  const Mood face = homeLife.loving() || homeLife.bouncing() ? HAPPY : static_cast<Mood>(mood.id);
+  const Pose pose = {homeLife.blinking(), homeLife.walk(), peck()};
+  if (pet.stage == HEN) drawHen(c, x, foot, face, pose);
+  else drawChick(c, x, foot, face, pose);
+  homeLife.draw(c, FOOT);
   c.fillRect(0, 0, W, 20, PANEL);
   textAt(pet.name(), 10, TFT_WHITE);
   drawBattery(c, W - 21, 6, battery, charging);
   textAt(life::stageName(pet, rules), 36, pet.asleep ? TFT_WHITE : INK);
-  if (saying.left()) drawBubble(c, said.c_str(), W / 2, 100);
-  else textAt(mood.text, 83, pet.asleep ? TFT_WHITE : INK);
+  if (saying.left()) drawBubble(c, said.c_str(), x, 100);
+  else if (!homeLife.showing()) textAt(mood.text, 83, pet.asleep ? TFT_WHITE : INK);  // the bubble says it instead
 
   if (menuOpen) {
     const auto &item = menu[choice];
@@ -205,6 +237,8 @@ void formatState(char *text, size_t size) {
 }
 
 void start() {
+  homeLife.touches.hop = 2;
+  homeLife.touches.bubble = needBubble;
   beginDevice(home, {[] { pet.save(); }, shiftClock, tick, [] { play.leaveScene(); }});
   pet.load();
   beginClock(pet.last);

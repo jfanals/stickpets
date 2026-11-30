@@ -1,0 +1,22 @@
+#!/bin/bash
+# A contact sheet of how something moves: run a setup script, then take a frame every so often and lay the frames out
+# in rows, to judge motion from one picture. Needs ImageMagick's montage.
+#   sim/sheet <name> '<setup script>' [frames] [every]   e.g. STICK=chicken sim/sheet tilt 'shake 12; press a; wait 3s; tilt 1' 12 150ms
+# The sheet is sim/out/sheets/<name>.png, from a new egg (SIM_SAVE to start from another save).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+name=${1:?usage: sim/sheet <name> '<setup script>' [frames] [every]} setup=${2:-} frames=${3:-12} every=${4:-150ms}
+out="sim/out/sheets"
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/sticks3-sheet.XXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+script="$tmp/sheet.sim"
+{
+  echo "usb on"
+  echo "wait 1s"
+  tr ';' '\n' <<<"$setup"
+  for ((i = 0; i < frames; i++)); do printf 'shot f%02d.png\nwait %s\n' "$i" "$every"; done
+} >"$script"
+mkdir -p "$out"
+SIM_SAVE="${SIM_SAVE:-$tmp/save}" SIM_OUT="$tmp" sim/run "$script" >/dev/null
+montage "$tmp"/f*.png -tile "$(( frames < 6 ? frames : 6 ))x" -geometry +4+4 -background '#222' "$out/$name.png"
+echo "$out/$name.png"

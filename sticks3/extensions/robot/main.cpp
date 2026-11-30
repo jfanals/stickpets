@@ -7,6 +7,7 @@
 #include "engine/web.h"
 #include "games/play.h"
 #include "life/actions.h"
+#include "stickpets/home_life.h"
 #include "stickpets/look.h"
 #include "stickpets/registry.h"
 
@@ -75,9 +76,7 @@ Form bodyForm() { return static_cast<Form>(pet.form); }
 
 struct Home : Scene {
   Home() : Scene(HOME) {}
-  unsigned long hopped = 0;
-  void enter() override { hopped = 0; }
-  void update(float) override;
+  void update(float dt) override;
   void draw() override;
 } home;
 
@@ -220,7 +219,28 @@ const life::Action MENU[] = {
 };
 stickpets::HomeMenu menu(MENU, sizeof MENU / sizeof MENU[0]);
 
-void Home::update(float) {
+void hello() {
+  stickpets::cuddle();
+  say(T("Beep boop!"), 900);
+}
+
+bool needBubble(M5Canvas &c, uint8_t mood, int x, int y) {
+  // The bar icons are drawn round their centre, so draw them directly in the bubble.
+  if (mood == LOW_BATTERY) batteryIcon(c, x, y, SCREEN);
+  else if (mood == SQUEAKY) oilIcon(c, x, y + 1, rgb(214, 150, 40));
+  else if (mood == BORED) drawPlayIcon(c, x, y);
+  else return false;
+  return true;
+}
+
+stickpets::HomeLife homeLife(pet, rules, {.hop = 5, .love = hello, .bubble = needBubble});
+
+void Home::update(float dt) {
+  // Leave room for the adult's bigger shell and the gold form's sparks.
+  int margin = max(35, int((bodyForm() == SHINY ? 43 : 37) * bodySize()) + 5);
+  homeLife.touches.left = margin;
+  homeLife.touches.right = W - margin;
+  homeLife.update(dt);
   if (menuOpen) {
     if (in.b) choice = (choice + 1) % menu.count();
     if (in.holdA || in.holdB) menuOpen = false;
@@ -231,9 +251,6 @@ void Home::update(float) {
   } else if (in.b) {
     menuOpen = true;
     choice = 0;
-  } else if (in.a || in.shake) {
-    hopped = frameAt;
-    if (in.a) say(T("Beep boop!")), sound.play(jingle::chirp);
   }
 }
 
@@ -248,18 +265,19 @@ void Home::draw() {
   c.setFont(font::body());
   const int badge = max(68, int(c.textWidth(tr(stage))) + 16);
   const int badgeLeft = (W - badge) / 2;
-  c.fillRoundRect(badgeLeft, 35, badge, 18, 6, STEEL);
+  c.fillRoundRect(badgeLeft, 33, badge, 18, 6, STEEL);
   {
-    font::Box box(badgeLeft, 35, badgeLeft + badge, 53);
-    robotText(c, stage, 44, MINT);
+    font::Box box(badgeLeft, 33, badgeLeft + badge, 51);
+    robotText(c, stage, 42, MINT);
   }
-  if (saying.left()) drawBubble(c, said.c_str(), W / 2, 83);
-  else robotText(c, mood.text, 69, PAPER);
-  int hop = 0;
-  if (hopped && frameAt - hopped < 320) hop = 5 * sinf((frameAt - hopped) * PI / 320);
-  int x = W / 2 + 12 * in.tilt;
-  drawRobot(c, x, FOOT - hop, bodySize(), static_cast<Mood>(mood.id), bodyForm());
-  stickpets::registry.drawWorn(c, x, FOOT - hop, 1);
+  const int x = homeLife.x(), foot = FOOT - homeLife.lift();
+  const Mood face = pet.asleep ? LOW_BATTERY : homeLife.loving() ? HAPPY : static_cast<Mood>(mood.id);
+  const float lean = !pet.asleep && !menuOpen && fabsf(in.tilt) > 0.5f ? in.tilt : homeLife.walk() * .4f;
+  drawRobot(c, x, foot, bodySize(), face, bodyForm(), homeLife.blinking(), lean);
+  stickpets::registry.drawWorn(c, x, foot, 1);
+  homeLife.draw(c, FOOT);
+  if (saying.left()) drawBubble(c, said.c_str(), x, 83);
+  else if (!homeLife.showing() && !homeLife.bouncing()) robotText(c, mood.text, 69, PAPER);
   if (menuOpen) {
     const auto &item = menu[choice];
     drawPicker(item.label, static_cast<Icon>(item.icon), choice, menu.count());

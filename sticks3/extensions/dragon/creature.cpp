@@ -88,7 +88,7 @@ constexpr Scales COLORS[] = {
 
 float size(const Pet &p) { return p.stage == ADULT ? 1.04f : p.stage == FLEDGLING ? 0.94f : 0.84f; }
 
-void creature(M5Canvas &c, int x, int foot, float s, Form form, Mood mood) {
+void creature(M5Canvas &c, int x, int foot, float s, Form form, Mood mood, bool blink, int flap) {
   const auto &p = COLORS[form];
   const uint16_t face = rgb(54, 33, 60);
   auto X = [&](int u) { return x + (int)roundf(u * s); };
@@ -102,14 +102,14 @@ void creature(M5Canvas &c, int x, int foot, float s, Form form, Mood mood) {
 
   // Two wings, the left one tucked partly behind the head.
   oval(3, 0, 33, 4, NIGHT);
-  tri(-15, -39, -48, -59, -40, -26, p.wings);
-  tri(-19, -36, -40, -26, -32, -17, p.wings);
-  tri(-23, -36, -44, -51, -38, -30, p.web);
-  tri(10, -34, 44, -58, 41, -22, p.wings);
-  tri(13, -35, 41, -22, 22, -17, p.wings);
-  tri(21, -32, 41, -51, 38, -29, p.web);
-  tri(21, -31, 38, -26, 25, -22, p.web);
-  line(24, -34, 43, -55, p.horn);
+  tri(-15, -39, -48, -59 - flap, -40, -26 - flap, p.wings);
+  tri(-19, -36, -40, -26 - flap, -32, -17, p.wings);
+  tri(-23, -36, -44, -51 - flap, -38, -30 - flap, p.web);
+  tri(10, -34, 44, -58 - flap, 41, -22 - flap, p.wings);
+  tri(13, -35, 41, -22 - flap, 22, -17, p.wings);
+  tri(21, -32, 41, -51 - flap, 38, -29 - flap, p.web);
+  tri(21, -31, 38, -26 - flap, 25, -22, p.web);
+  line(24, -34, 43, -55 - flap, p.horn);
 
   // Belly, curling tail and feet.
   oval(28, -10, 18, 6, p.shade);
@@ -154,7 +154,9 @@ void creature(M5Canvas &c, int x, int foot, float s, Form form, Mood mood) {
   }
 
   for (int u : {-23, 3}) {
-    if (mood == DOZING || mood == SICK) {
+    if (blink && mood != DOZING && mood != SICK) {
+      line(u - 4, -46, u + 4, -46, face);
+    } else if (mood == DOZING || mood == SICK) {
       line(u - 4, -45, u, -42, face);
       line(u, -42, u + 4, -45, face);
     } else {

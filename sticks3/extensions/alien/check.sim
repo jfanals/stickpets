@@ -11,6 +11,23 @@ wait 1s
 expect scene 2 .* stage Cadet name Pip .* fuel 75 snacks 80 fun 70 stamps 0
 shot home.png
 
+# The saucer glides toward a tilt, loves A and bounces on a shake.
+tilt -1
+wait 2s
+expect home x 4[34] lift
+tilt 1
+wait 2s
+expect home x 9[01] lift
+tilt 0
+press a
+expect fun 72
+expect react love bubble -
+shot love.png
+shake 1
+expect fun 74
+expect react bounce
+shot bounce.png
+
 # Refuel, Feed, then Explore.
 press b
 press a
@@ -23,7 +40,7 @@ press b
 press b
 press b
 press a
-expect scene 3 .* fuel 80 snacks 100 fun 92 stamps 1
+expect scene 3 .* fuel 80 snacks 100 fun 96 stamps 1
 press a
 
 # Fly sideways to collect fuel cells and bring the score home.
@@ -71,6 +88,8 @@ press a
 clock +1d
 wait 1s
 expect scene 2 .* stage Pilot name Pip mood Low on fuel!
+expect bubble Fuel
+shot bubble.png
 clock +1d
 wait 1s
 expect scene 2 .* stage Junk Pilot name Pip .* fuel 0 snacks 0 fun 0 stamps 1 form 3

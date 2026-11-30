@@ -19,6 +19,11 @@ Read the part an update brought with `git diff <before> HEAD -- sticks3/CHANGELO
 
 ### Added
 
+- **Life at home** (`core/stickpets/home_life.h`, "Life at home" in `extensions/README.md`). `stickpets::HomeLife`
+  gives a pet's home screen some life: it wanders and hops, slides when tilted, gets hearts and a chirp on A,
+  bounces on a shake, blinks, and shows a thought bubble for a low need (Zzz asleep). Every upstream pet and the
+  starter use it, each with its own touches; any part can be switched off. `/state` gains `home x … lift … react …
+  bubble …` on pets that use it. `sim/sheet` makes a contact sheet of frames to judge motion.
 - **Languages.** `"language": "es"` in a stick's setup file builds it in Spanish (`it`: Italian). A language is a
   pack, `extensions/lang-<code>/`, with its alphabet, fonts and translations; adding one needs no core change
   ("Languages" in `extensions/README.md`). English sticks are unchanged, byte for byte.

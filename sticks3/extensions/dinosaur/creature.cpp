@@ -108,7 +108,7 @@ void hatchNest(M5Canvas &c, int shakes) {
 
 float dinoSize(const Pet &p) { return p.stage == ADULT ? 1.02f : p.stage == JUVENILE ? 0.91f : 0.78f; }
 
-void drawDino(M5Canvas &c, int x, int foot, float s, Form form, Mood mood) {
+void drawDino(M5Canvas &c, int x, int foot, float s, Form form, Mood mood, bool blink, float walk) {
   const auto &p = SCALES[form];
   const uint16_t skin = mood == SICK ? rgb(188, 191, 133) : p.skin;
   const bool sleepy = mood == SLEEPY;
@@ -123,8 +123,9 @@ void drawDino(M5Canvas &c, int x, int foot, float s, Form form, Mood mood) {
   auto line = [&](int u, int v, int a, int b, uint16_t ink) { c.drawLine(X(u), Y(v), X(a), Y(b), ink); };
   auto footPad = [&](int u, int v, uint16_t ink) { oval(u, v, 11, 6, BASALT); oval(u + 1, v - 1, 9, 4, ink); };
 
+  int stride = roundf(walk * 4);
   oval(0, 0, 34, 4, PETROL);
-  footPad(14, -8, p.shade);
+  footPad(14 - stride, stride < 0 ? -11 : -8, p.shade);
   // The raised tail and legs make the silhouette read as a little walking dinosaur.
   tri(-49, -33, -19, -29, -13, -11, BASALT);
   tri(-44, -30, -16, -26, -16, -15, p.shade);
@@ -146,8 +147,9 @@ void drawDino(M5Canvas &c, int x, int foot, float s, Form form, Mood mood) {
   oval(-5, -17, 19, 11, p.belly);
   oval(-14, -11, 13, 10, p.shade);
   oval(-14, -12, 11, 8, skin);
-  footPad(-10, -5, skin);
-  line(-6, -6, -5, -3, BASALT);
+  int step = stride > 0 ? 3 : 0;
+  footPad(-10 + stride, -5 - step, skin);
+  line(-6 + stride, -6 - step, -5 + stride, -3 - step, BASALT);
   oval(-13, -30, 3, 2, p.shade);
   oval(-21, -26, 2, 2, p.shade);
   if (form == FEATHERED) {
@@ -175,7 +177,9 @@ void drawDino(M5Canvas &c, int x, int foot, float s, Form form, Mood mood) {
   oval(30, head + 5, 14, 10, p.belly);
   oval(37, head + 1, 2, 1, BASALT);
   oval(25, head + 3, 4, 2, SALMON);
-  if (sleepy || mood == SICK) {
+  if (blink && !sleepy && mood != SICK) {
+    line(7, head - 6, 18, head - 6, BASALT);
+  } else if (sleepy || mood == SICK) {
     line(8, head - 6, 12, head - 3, BASALT);
     line(12, head - 3, 17, head - 6, BASALT);
   } else {

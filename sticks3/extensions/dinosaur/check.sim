@@ -19,15 +19,37 @@ expect food 50 stomp 36 cosy 52
 press b
 press a
 expect food 88 stomp 36 cosy 52
+
+# Home life: a slide each way, a greeting and a thump.
+wait 3s
+tilt -1
+wait 2s
+expect home x 4[12] lift
+tilt 1
+wait 2s
+expect home x 9[23] lift
+tilt 0
+press a
+expect food 88 stomp 38 cosy 52
+expect react love bubble -
+shot love.png
+wait 2s
+shake 1
+wait 150ms
+expect food 88 stomp 38 cosy 52
+expect react bounce
+shot bounce.png
+
 press b
 press b
 press a
-expect food 88 stomp 76 cosy 52
+expect food 88 stomp 78 cosy 52
+expect react bounce
 press b
 press b
 press b
 press a
-expect food 88 stomp 76 cosy 88
+expect food 88 stomp 78 cosy 88
 wait 3s
 
 # One point per roar, not per frame of a held sound. Tap A for the fifth echo.
@@ -66,7 +88,7 @@ hum off
 wait 0.6s
 press a
 wait 1.6s
-expect scene 6 .* stomp 96 .* stars 3 bestRoar 5 bestDash 0 game Dino Roar score 5
+expect scene 6 .* stomp 98 .* stars 3 bestRoar 5 bestDash 0 game Dino Roar score 5
 
 # Tilt between drops, save an egg and reach the Dash result.
 press a
@@ -126,4 +148,11 @@ power
 power
 wait 2s
 expect scene 2 .* stage Long-neck name Pebble naming 0 .* stars 4 bestRoar 5 bestDash 1
+
+# After missing a check-in, it thinks of ferns.
+clock +10h
+wait 1s
+expect mood Any ferns\? food 14
+expect bubble Food
+shot need.png
 state

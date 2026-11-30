@@ -22,6 +22,27 @@ press b
 press a
 expect food 51 fun 15
 shot 05-fed.png
+# Home life: a need shows in a thought bubble, a tilt slides it, A sends hearts and a shake bounces it.
+wait 3s
+expect bubble Fun
+shot 05a-bubble.png
+tilt -1
+wait 2s
+expect home x 3[56] lift
+tilt 1
+wait 2s
+expect home x 99|home x 100
+tilt 0
+press a
+expect fun 17
+expect react love bubble -
+shot 05b-love.png
+shake 1
+expect fun 19
+expect react bounce
+# The Studio reads the firmware line: it must start a line of its own.
+expect bubble \S+\nfirmware
+shot 05c-bounce.png
 
 press b
 press b
@@ -43,7 +64,7 @@ wait 1s
 expect scene 5
 shot 06-star-catch.png
 wait 49s
-expect scene 6 .* fun 40 .* best 2
+expect scene 6 .* fun 44 .* best 2
 shot 07-result.png
 
 press a

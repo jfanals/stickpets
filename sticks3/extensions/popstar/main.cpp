@@ -7,6 +7,7 @@
 #include "engine/web.h"
 #include "games/play.h"
 #include "life/actions.h"
+#include "stickpets/home_life.h"
 #include "stickpets/look.h"
 #include "stickpets/registry.h"
 #include "voice.h"
@@ -62,7 +63,7 @@ void drawPicker(uint8_t icon, const char *label, int index, int count) {
 
 struct Home : Scene {
   Home() : Scene(HOME) {}
-  void update(float) override;
+  void update(float dt) override;
   void draw() override;
 } home;
 
@@ -203,7 +204,26 @@ const life::Action MENU[] = {
 };
 stickpets::HomeMenu menu(MENU, sizeof MENU / sizeof MENU[0]);
 
-void Home::update(float) {
+int birdScale() { return pet.stage == CHICK ? 85 : pet.stage == TEEN ? 96 : 107; }
+
+void greet() {
+  stickpets::cuddle();
+  say(T("Hi, friend!"));
+}
+
+bool needBubble(M5Canvas &c, uint8_t mood, int x, int y) {
+  if (mood != HOARSE) return false;
+  drawMusicNote(c, x - 3, y + 5, BERRY);
+  return true;
+}
+
+// Little skips on the stage; leave extra room for its tail on the left.
+stickpets::HomeLife homeLife(pet, rules, {.hop = 6, .love = greet, .bubble = needBubble});
+
+void Home::update(float dt) {
+  homeLife.touches.left = 44 * birdScale() / 100 + 2;
+  homeLife.touches.right = W - 2 - 36 * birdScale() / 100;
+  homeLife.update(dt);
   if (menuOpen) {
     if (in.b) choice = (choice + 1) % menu.count();
     if (in.a) life::runAction(menu[choice], pet), menuOpen = false;
@@ -211,18 +231,27 @@ void Home::update(float) {
   } else if (in.b) {
     menuOpen = true;
     choice = 0;
-  } else if (in.a) {
-    if (pet.asleep) rest(pet);
-    else say(T("Hi, friend!")), sound.play(jingle::chirp);
+  } else if (in.a && pet.asleep) {
+    rest(pet);
   }
 }
-
-int birdScale() { return pet.stage == CHICK ? 85 : pet.stage == TEEN ? 96 : 107; }
 
 void drawHome(bool pickingGame = false) {
   const auto &mood = life::mood(pet, rules);
   drawStage(c, pet.asleep);
   stickpets::registry.drawRoom(c, pet);
+  const int x = homeLife.x(), foot = FOOT - homeLife.lift();
+  const bool singing = !pet.asleep && performing.left();
+  const Mood face = homeLife.loving() || homeLife.bouncing() ? HAPPY : static_cast<Mood>(mood.id);
+  drawBird(c, x, foot, birdScale(), face, static_cast<Form>(pet.form), pet.outfit, singing, homeLife.blinking(), homeLife.walk());
+  stickpets::registry.drawWorn(c, x, foot, 1);
+  homeLife.draw(c, FOOT);
+  if (singing) {
+    int side = x > W / 2 ? -1 : 1;
+    drawMusicNote(c, x + side * 37, foot - 44, MINT);
+    drawMusicNote(c, x + side * 48, foot - 57, GOLD);
+    glint(c, x + side * 40, foot - 72, 3, CORAL);
+  }
   c.fillRect(0, 0, W, 24, NIGHT);
   drawStar(c, 11, 12, 6, GOLD);
   {
@@ -230,22 +259,14 @@ void drawHome(bool pickingGame = false) {
     textAt(pet.name(), 12, CREAM, font::title());
   }
   drawBattery(c, W - 23, 8, battery, charging);
-  c.fillRoundRect(21, 29, W - 42, 20, 8, FLOOR);
+  c.fillRoundRect(21, 24, W - 42, 13, 6, FLOOR);
   {
-    font::Box box(21, 29, W - 21, 49);
-    textAt(pickingGame ? T("Play a game") : life::stageName(pet, rules), 39, LILAC);
+    font::Box box(21, 24, W - 21, 37);
+    textAt(pickingGame ? T("Play a game") : life::stageName(pet, rules), 30, LILAC);
   }
-  if (!pickingGame) {
-    if (saying.left()) drawBubble(c, said.c_str(), W / 2, 81);
-    else textAt(mood.text, 66, CREAM);
-  }
-  const bool singing = !pet.asleep && performing.left();
-  drawBird(c, W / 2, FOOT, birdScale(), static_cast<Mood>(mood.id), static_cast<Form>(pet.form), pet.outfit, singing);
-  if (!pickingGame) stickpets::registry.drawWorn(c, W / 2, FOOT, 1);
-  if (singing) {
-    drawMusicNote(c, 24, 114, MINT);
-    drawMusicNote(c, 107, 130, GOLD);
-    glint(c, 115, 106, 3, CORAL);
+  if (!pickingGame && !homeLife.loving()) {  // The greeting follows the hearts so they don't cover each other.
+    if (saying.left()) drawBubble(c, said.c_str(), x, 81);
+    else if (!homeLife.showing()) textAt(mood.text, 66, CREAM);
   }
 }
 

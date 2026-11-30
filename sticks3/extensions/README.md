@@ -136,3 +136,34 @@ the pet's individual art or needs:
 
 Expressions are `HAPPY`, `NEUTRAL`, `SAD`, `SICK` and `ASLEEP`, mapped to each pet's available faces. `reward`
 does not save: the extension saves after it has updated its own state and rewarded the pet.
+
+## Life at home
+
+A pet's home screen can use `stickpets::HomeLife` ([core/stickpets/home_life.h](../core/stickpets/home_life.h)),
+which all ten pets do: it wanders about and hops as it goes, slides when the stick is tilted, sends hearts and a chirp
+on A (with a small cuddle, `reward(Reward::FUN, 2)`), bounces on a shake, blinks, and shows what it needs in a
+thought bubble: the low need's icon at twice its size, a heart while it's sick, Zzz while it sleeps. The pet still
+draws itself, where HomeLife says:
+
+```cpp
+stickpets::HomeLife homeLife(pet, rules);
+
+void Home::update(float dt) {
+  homeLife.update(dt);  // first: it reads A and the shake while the menu is closed and the pet is awake
+  ...                   // the menu, waking up
+}
+void Home::draw() {
+  ...                   // the room
+  drawBlob(c, homeLife.x(), FOOT - homeLife.lift(), radius, homeLife.loving() ? HAPPY : mood, homeLife.blinking());
+  homeLife.draw(c, FOOT);  // hearts, the bubble and Zzz, round petHead()
+  if (!homeLife.showing()) ...  // the mood word, when no bubble says it
+}
+```
+
+Guidelines, not rules: `homeLife.touches` ([HomeTouches](../core/stickpets/home_life.h)) switches any part off or
+changes it, at any time: `left` and `right` (room to move), `hop` (0 walks; `walk()` gives a waddle's sway),
+`wander`, `slide`, `blink`, `hearts`, `bubbles`, what A and a shake do (`love`, `bounce`, or `nullptr` to keep the
+button for the pet's own use), their sounds, its own picture in the bubble for each mood (`bubble`), and flies while
+it's messy (`messy`). `love()` and `bounce()` run those reactions from the pet's own controls, and `still()` ends one and lands it (a nap of its own). `/state` gains
+`home x 67 lift 0 react - bubble Food` on a line of its own, for `check.sim`. The chicken waddles and pecks, the robot rolls on its
+wheels: their `main.cpp` show a pet's own touches.

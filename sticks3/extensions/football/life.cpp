@@ -1,6 +1,5 @@
-#include "pet.h"
+#include "creature.h"
 
-#include "engine/ui.h"
 #include "life/store.h"
 
 namespace {
@@ -10,9 +9,9 @@ constexpr uint16_t ENERGY = rgb(255, 203, 92), SKILL = rgb(130, 233, 209), SPIRI
 
 const Need NEEDS[] = {
   // Saved in this order. Decay rates are hourly; Rest is an immediate boost, not a sleep mode.
-  {T("Energy"), nullptr, ENERGY, &Pet::energy, 74, BEFORE_SLEEP, {2.5f, 2.5f},   25, {}, {}},
-  {T("Skill"),  nullptr, SKILL,  &Pet::skill,  60, BEFORE_SLEEP, {1, 1},         25, {}, {}},
-  {T("Spirit"), nullptr, SPIRIT, &Pet::spirit, 66, BEFORE_SLEEP, {1.75f, 1.75f}, 25, {}, {}},
+  {T("Energy"), football::energyIcon, ENERGY, &Pet::energy, 74, BEFORE_SLEEP, {2.5f, 2.5f},   25, {}, {}},
+  {T("Skill"),  football::skillIcon,  SKILL,  &Pet::skill,  60, BEFORE_SLEEP, {1, 1},         25, {}, {}},
+  {T("Spirit"), football::spiritIcon, SPIRIT, &Pet::spirit, 66, BEFORE_SLEEP, {1.75f, 1.75f}, 25, {}, {}},
 };
 constexpr int NEED_COUNT = sizeof NEEDS / sizeof NEEDS[0];
 static_assert(NEED_COUNT <= LifeSave::NEED_SLOTS, "too many needs for this save");

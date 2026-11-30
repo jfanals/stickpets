@@ -11,9 +11,26 @@ wait 1s
 expect scene 2 .* stage Little Familiar name Nimbus mood Feeling sparkly
 shot home.png
 
+# The familiar shuffles toward a tilt, then casts its little spark on a tap or a shake.
+tilt -1
+wait 2s
+expect home x 3[78] lift
+tilt 1
+wait 2s
+expect home x 9[67] lift
+tilt 0
+press a
+expect curiosity 72
+expect react love bubble -
+shot love.png
+shake 1
+expect curiosity 74
+expect react bounce
+shot bounce.png
+
 press b
 press a
-expect scene 2 .* mana 80 snacks 100 curiosity 70
+expect scene 2 .* mana 80 snacks 100 curiosity 74
 press b
 press b
 press a
@@ -89,8 +106,10 @@ wait 36s
 press a
 
 clock +1d
-wait 1s
+wait 3s
 expect scene 2 .* stage Apprentice name Nimbus
+expect bubble Snacks
+shot bubble.png
 clock +1d
 wait 1s
 expect scene 2 .* stage Moon Path name Nimbus .* books 1

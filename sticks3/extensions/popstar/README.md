@@ -1,6 +1,6 @@
 # Pop-star pet
 
-Shake the Encore Egg, then pick a name with B and confirm with A. You get a little songbird with four needs: **Voice**, **Fans**, **Snacks**, and **Style**. B opens the menu and moves through it; A picks the highlighted action. Outside the menu, A says hello or wakes the bird.
+Shake the Encore Egg, then pick a name with B and confirm with A. You get a little songbird with four needs: **Voice**, **Fans**, **Snacks**, and **Style**. B opens the menu and moves through it; A picks the highlighted action. At home the bird skips across the stage. Tilt to slide it, shake to make it bounce, or tap A for hearts and a hello. A wakes it if it's resting.
 
 - **Snack** keeps the bird well. **Practise** warms up its voice. **Perform** plays its own tune and makes fans happy, but uses a little voice and food.
 - **Dress up** cycles through a ribbon, bow tie, and star pin. **Rest** gives back voice straight away and then keeps restoring it over time; pick Wake or press A at home to get up early.
@@ -11,7 +11,7 @@ Hold B to leave the countdown or round in both games. Holding A+B also stops a r
 
 The bird becomes a Teen after one day and an adult after three. Regular care leads to **Superstar** (gold crown) or **Indie** (lilac beret); a bird that had more time on its own becomes a **Busker** (mint cap). All three can still play, sing, and be cared for. The warm-up and show tunes are original, as is the rhythm chart; Sing it back generates short phrases from notes.
 
-From `sticks3/`, `sim/check popstar` replays the full show and writes five native PNGs under `sim/out/popstar/`. `STICK=popstar sim/run` plays in a window. `STICK=popstar ./device-check` builds without flashing.
+From `sticks3/`, `sim/check popstar` replays the full show and writes native PNGs under `sim/out/popstar/`, including singing, hearts and rest. `STICK=popstar sim/run` plays in a window. `STICK=popstar ./device-check` builds without flashing.
 
 ## Notes from making this pet
 

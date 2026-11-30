@@ -7,6 +7,7 @@
 #include "engine/web.h"
 #include "games/play.h"
 #include "life/actions.h"
+#include "stickpets/home_life.h"
 #include "stickpets/look.h"
 #include "stickpets/registry.h"
 #include "voice.h"
@@ -16,7 +17,7 @@ enum Icon : uint8_t { TANK, BISCUIT, PLANET, ARCADE, RADIO, BACK };  // the alie
 namespace {
 Pet pet;
 enum Screen { HATCH, NAME, HOME, STAMP, PLAY, COUNTDOWN, GAME, RESULT, UPDATING };
-constexpr int MENU_Y = 193, HATCH_SHAKES = 12;
+constexpr int FOOT = 173, MENU_Y = 193, HATCH_SHAKES = 12;
 constexpr int NAME_COUNT = sizeof NAMES / sizeof NAMES[0];
 constexpr float TRIP_FUEL = 20;
 
@@ -38,7 +39,7 @@ void title(const char *text, int y, uint16_t ink = MILK) {
 
 struct Home : Scene {
   Home() : Scene(HOME) {}
-  void update(float) override;
+  void update(float dt) override;
   void draw() override;
   void drawCabin() const;
 } home;
@@ -168,7 +169,7 @@ games::PlayFlow play({PLAY, COUNTDOWN, GAME, RESULT}, pet, home, GAMES, sizeof G
 
 void refuel(Pet &p) {
   p.fuel = min(100.0f, p.fuel + 55);
-  say(T("Tank topped up!"));
+  say(T("Tank full!"));
   sound.play(jingle::chirp);
   save();
 }
@@ -189,7 +190,23 @@ const life::Action MENU[] = {
 };
 stickpets::HomeMenu menu(MENU, sizeof MENU / sizeof MENU[0]);
 
-void Home::update(float) {
+int shipRadius() { return pet.stage == 1 ? 41 : 47; }
+
+bool needBubble(M5Canvas &c, uint8_t mood, int x, int y) {
+  if (mood == LOW_FUEL) drawFuel(c, x, y, GLASS);
+  else if (mood == HUNGRY) drawSnack(c, x, y, PEACH);
+  else if (mood == BORED) drawStar(c, x, y, 9, METAL);
+  else return false;
+  return true;
+}
+
+// The saucer glides low over the landing pad; give the wider hull room when it grows.
+stickpets::HomeLife homeLife(pet, rules, {.hop = 3, .bubble = needBubble});
+
+void Home::update(float dt) {
+  homeLife.touches.left = shipRadius() + 2;
+  homeLife.touches.right = W - 1 - homeLife.touches.left;
+  homeLife.update(dt);
   if (menuOpen) {
     if (in.b) choice = (choice + 1) % menu.count();
     if (in.a) life::runAction(menu[choice], pet), menuOpen = false;
@@ -200,12 +217,15 @@ void Home::update(float) {
   }
 }
 
-int shipRadius() { return pet.stage == 1 ? 41 : 47; }
-
 void Home::drawCabin() const {
   const auto &mood = life::mood(pet, rules);
   drawHangar(c);
   stickpets::registry.drawRoom(c, pet);
+  const int x = homeLife.x(), foot = FOOT - homeLife.lift(), r = shipRadius();
+  const Mood face = homeLife.loving() || homeLife.bouncing() ? HAPPY : pet.asleep ? BORED : static_cast<Mood>(mood.id);
+  drawShip(c, x, foot - r / 9 - r / 4, r, face, static_cast<Form>(pet.form), false, homeLife.blinking());
+  stickpets::registry.drawWorn(c, x, foot, 1);
+  homeLife.draw(c, FOOT);
   c.fillRect(0, 0, W, 24, DEEP);
   c.drawFastHLine(0, 24, W, DASH);
   {
@@ -222,11 +242,8 @@ void Home::drawCabin() const {
   }
   drawBattery(c, W - 22, 8, battery, charging);
   label(life::stageName(pet, rules), 39, MINT);
-  if (saying.left()) drawBubble(c, said.c_str(), W / 2, 94);
-  else title(mood.text, 66);
-  const int y = 156, r = shipRadius();
-  drawShip(c, W / 2, y, r, static_cast<Mood>(mood.id), static_cast<Form>(pet.form));
-  stickpets::registry.drawWorn(c, W / 2, y + r / 9 + r / 4, 1);
+  if (saying.left() && !homeLife.loving()) drawBubble(c, said.c_str(), x, 94);
+  else if (!homeLife.showing()) title(mood.text, 66);
 }
 
 void Home::draw() {
