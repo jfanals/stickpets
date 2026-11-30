@@ -1,5 +1,7 @@
 #!/bin/bash
 # Merge this repo's main into a Studio and run its normal Update checks. REF chooses another ref.
+# Its exit status is the result: 0 only when green. It prints a few lines, so run it as it is: `studio/sync | tail`
+# reports tail's status instead (a red sync looked like a success that way).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 [ -n "${STUDIO_HOST:-}" ] || { echo 'sync: set STUDIO_HOST to local or an SSH destination' >&2; exit 2; }
@@ -28,11 +30,13 @@ at_host "docker exec -i bunny-studio bash -c '
   while act updateStatus null | grep -q \"\\\"phase\\\":\\\"running\\\"\"; do sleep 10; done
   act updateStatus null
 '" <"$tmp/dad.bundle" | COMMIT=$commit node -e '
-  const { result: r } = JSON.parse(require("fs").readFileSync(0, "utf8"))
+  const input = require("fs").readFileSync(0, "utf8")
+  let r
+  try { r = JSON.parse(input).result } catch { console.log(`no answer from the Studio: ${input.trim().split("\n").at(-1) ?? ""}`); process.exit(1) }
   if (r.phase === "busy") { console.log("the Studio is running an update already: try again when it is done"); process.exit(1) }
   if (r.releaseCommit !== process.env.COMMIT) { console.log(`not ours: the Studio last ran ${r.release}`); process.exit(1) }
   if (r.phase === "green") console.log(r.before === r.after ? `green: the game already has ${r.release}` : `green: the game ${r.before} → ${r.after}`)
-  else console.log(`red: the game stays at ${r.before ?? "?"}\n${(r.failures ?? []).map((f) => `  ${f}`).join("\n")}${r.log ? `\n${r.log.split("\n").slice(-15).join("\n")}` : ""}`)
+  else console.log(`red: the game stays at ${r.before ?? "?"}\n${(r.failures ?? []).map((f) => `  ${f}`).join("\n")}${r.log ? `\n${r.log.split("\n").filter((line) => !line.startsWith("… ")).slice(-15).join("\n")}` : ""}`)
   if (r.studio === "newer") console.log("The Studio itself changed too: studio/deploy")
   process.exit(r.phase === "green" ? 0 : 1)
 '

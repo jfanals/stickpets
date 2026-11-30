@@ -74,7 +74,8 @@ settings with secret values redacted, without running Docker or SSH.
   A red result leaves the game unchanged; **Fix it with a builder** hands the failed checks to a builder.
 - `STUDIO_HOST=local studio/sync` (or the same SSH destination) puts this checkout's `main` through that same
   process. Set `REF` to choose another branch or commit. It stages a bundle via Docker; no web request can name
-  an arbitrary source. Existing protocol names `dad` and `dad.bundle` are kept for compatibility.
+  an arbitrary source. Existing protocol names `dad` and `dad.bundle` are kept for compatibility. Its exit status
+  is the result (0 only when green), so don't pipe it into `tail`.
 - **Rebuild the Studio:** `studio/deploy build`, then `studio/deploy up` (set `STUDIO_HOST` for each). The image
   changes; the home volume stays. The previous deployment files remain at `~/bunny-studio.before`. Deploy will not
   replace `bunny-studio.next` or `bunny-studio.before` unless the directory has its `.stickpets-deploy` marker. If an

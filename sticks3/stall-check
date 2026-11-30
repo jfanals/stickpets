@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""stall-check: stickpets check stops a step that stalls, names it, and fails.
+
+Runs `stickpets check` in a scratch copy of sticks3/ whose sim/check never ends, ignores TERM and leaves a child behind:
+first one stick with a 3 s step limit, then three sticks at once, stopped with TERM as the Studio's Update does when it
+gives up (it KILLs stickpets 10 s later). Each time the check must fail (an Update lands only on a passing check), and
+no process of a stalled step may be left. Nothing here builds, so it takes seconds.
+"""
+from pathlib import Path
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+HERE = Path(__file__).resolve().parent
+STALLS = """#!/bin/bash
+# A stalled step: it says something, leaves a child behind and never ends, deaf to TERM like a frozen simulator.
+trap '' TERM
+echo "sim/check $1: last words before the stall"
+sleep 600 &
+echo "$$ $!" >>"$STALL_PIDS"
+wait
+"""
+PASSES = "#!/bin/bash\necho \"$0: ok\"\n"
+STICKS = ["starter", "robot", "dragon"]
+GRACE = 10  # the Studio's Update KILLs stickpets this long after its TERM (studio/extension/update.ts)
+
+
+def alive(pid):
+    state = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()
+    return bool(state) and not state.startswith("Z")
+
+
+def recorded(pids):
+    return [int(pid) for pid in pids.read_text().split()] if pids.exists() else []
+
+
+def left(pids):
+    time.sleep(0.5)  # a KILL lands at once, but give ps a moment
+    return [pid for pid in recorded(pids) if alive(pid)]
+
+
+def clean_up(pids):
+    for line in pids.read_text().splitlines() if pids.exists() else []:
+        try:
+            os.killpg(int(line.split()[0]), signal.SIGKILL)  # each stub leads its step's process group
+        except (ProcessLookupError, ValueError):
+            pass
+
+
+def scratch(root):
+    copy = Path(root) / "sticks3"
+    shutil.copytree(HERE, copy, ignore=shutil.ignore_patterns(".pio", "out"))
+    (copy / "bin").mkdir()
+    for path, text in (("sim/check", STALLS), ("sim/stick-check", PASSES), ("device-check", PASSES), ("bin/pio", PASSES)):
+        (copy / path).write_text(text)
+        (copy / path).chmod(0o755)
+    return copy
+
+
+def run(copy, pids, limit, sticks, term=False):
+    """stickpets check's exit code, output, and how long it took after a TERM (when term)."""
+    env = dict(os.environ, STICKPETS_STEP_LIMIT=str(limit), STALL_PIDS=str(pids),
+               PATH=f"{copy / 'bin'}{os.pathsep}{os.environ['PATH']}")  # -j installs PlatformIO's packages first
+    command = [sys.executable, str(copy / "stickpets"), "check", "-j", str(len(sticks)), *sticks]
+    process = subprocess.Popen(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                               start_new_session=True)
+    try:
+        took = None
+        if term:
+            deadline = time.monotonic() + 30
+            while len(pids.read_text().splitlines() if pids.exists() else []) < len(sticks):  # every step stalls
+                if process.poll() is not None or time.monotonic() > deadline:
+                    os.killpg(process.pid, signal.SIGKILL)
+                    clean_up(pids)
+                    raise RuntimeError(f"the stalled steps didn't all start:\n{process.communicate(timeout=10)[0]}")
+                time.sleep(0.1)
+            process.send_signal(signal.SIGTERM)
+            sent = time.monotonic()
+        out, _ = process.communicate(timeout=120)
+        if term:
+            took = time.monotonic() - sent
+        return process.returncode, out, took
+    except (RuntimeError, subprocess.TimeoutExpired) as error:
+        os.killpg(process.pid, signal.SIGKILL)
+        clean_up(pids)
+        sys.exit(f"stall-check: {error if isinstance(error, RuntimeError) else 'stickpets check did not end in 120 s'}")
+
+
+def main():
+    problems, outs = [], []
+    with tempfile.TemporaryDirectory() as root:
+        copy = scratch(root)
+        try:
+            pids = Path(root) / "stalled.pids"
+            code, out, _ = run(copy, pids, 3, STICKS[:1])
+            outs.append(out)
+            named = "stick starter: sim/check: stalled, stopped after 3 s (its last lines: .pio/check/starter/sim.log)"
+            log = (copy / ".pio/check/starter/sim.log").read_text()
+            if code == 0:
+                problems.append("a stalled step passed the check")
+            if f"  {named}" not in out.split("stickpets check: ")[-1]:
+                problems.append(f"the summary doesn't name the stalled step as: {named}")
+            if "last words before the stall" not in out or "last words before the stall" not in log:
+                problems.append("the stalled step's last lines are not in the output and its log")
+            if "stickpets: no end after 3 s: stopped" not in log:
+                problems.append("the log doesn't say the step was stopped")
+            if left(pids):
+                problems.append(f"the stalled step's processes are still running: {left(pids)}")
+
+            stopped = Path(root) / "stopped.pids"
+            code, out, took = run(copy, stopped, 600, STICKS, term=True)
+            outs.append(out)
+            if code != 128 + signal.SIGTERM:
+                problems.append(f"stopped with TERM, stickpets check exited {code}, not {128 + signal.SIGTERM}")
+            if took >= GRACE - 1:
+                problems.append(f"stopped with TERM, stickpets check took {took:.1f} s, too close to the Studio's KILL")
+            if left(stopped):
+                problems.append(f"stopped with TERM, its steps' processes are still running: {left(stopped)}")
+        finally:
+            clean_up(Path(root) / "stalled.pids")
+            clean_up(Path(root) / "stopped.pids")
+
+    if problems:
+        print("\n".join(outs))
+        sys.exit("stall-check: FAIL\n" + "\n".join(f"  {problem}" for problem in problems))
+    print(f"stall-check: a stalled step is stopped with its processes, named in the summary, and fails the check; "
+          f"stopped with TERM, three stalled steps were stopped in {took:.1f} s")
+
+
+if __name__ == "__main__":
+    main()

@@ -689,9 +689,27 @@ extern "C" int settimeofday(const timeval *tv, const struct timezone *) {
   stickAt0 = tv->tv_sec * 1000LL + tv->tv_usec / 1000 - (int64_t)uptime();
   return 0;
 }
+// LovyanGFX's "dbg" thread naps 1 ms at a time and takes a gap of over 64 ms for a debugger's breakpoint; then the
+// game's display() waits for the window to draw. During M5.begin() nothing draws (main() waits for the board first), so
+// a busy computer that kept that thread waiting froze the stick at its start for good. Its clock moves 1 ms per look.
+namespace {
+bool onDebuggerThread() {
+  thread_local int dbg = -1;
+  if (dbg < 0) {
+    char name[16] = "";
+    pthread_getname_np(pthread_self(), name, sizeof name);
+    dbg = !strcmp(name, "dbg");
+  }
+  return dbg;
+}
+uint64_t ticks() {
+  thread_local uint64_t looks = 0;
+  return onGameThread() ? uptime() : onDebuggerThread() ? ++looks : realMs();
+}
+}  // namespace
 // M5Unified's buttons time their clicks and holds with SDL's clock: on the game thread, the simulator's.
-extern "C" Uint32 SDL_GetTicks(void) { return onGameThread() ? uptime() : realMs(); }
-extern "C" Uint64 SDL_GetTicks64(void) { return onGameThread() ? uptime() : realMs(); }
+extern "C" Uint32 SDL_GetTicks(void) { return ticks(); }
+extern "C" Uint64 SDL_GetTicks64(void) { return ticks(); }
 
 int main(int, char **argv) {
   args = argv;

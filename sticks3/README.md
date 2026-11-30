@@ -123,7 +123,10 @@ Wait at least a frame before the first `shot` (otherwise the screen is still bla
 
 - `sim/check [setup]` replays the pet's `check.sim` from a new egg. Screenshots go to `sim/out/<setup>/`.
 - `./stickpets check [setup]` runs simulator checks and device builds. Leave out the setup to check every stick
-  in `sticks/` and `family/sticks/`. `--strict` makes extension safety warnings fail the check.
+  in `sticks/` and `family/sticks/`. `--strict` makes extension safety warnings fail the check. A step that runs
+  over 15 minutes (`STICKPETS_STEP_LIMIT` seconds) has stalled: it is stopped with all its processes and fails,
+  named in the summary, with its last lines kept in its log under `.pio/check/`.
+- `./stall-check` checks that: a stalled step is stopped, named and fails the check.
 - Use the real stick to check what the simulator can't: how buttons and motion feel, battery and deep sleep,
   sound and the microphone, Wi-Fi and hardware rollback, and memory limits.
 

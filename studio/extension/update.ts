@@ -63,21 +63,34 @@ type Group = { pid?: number }
 /** `stopped`: this Studio is closing (a restart, or a new core taking over): its job writes and lands nothing more. */
 export type Updater = { state: UpdateState; job?: Promise<void>; child?: Group; stopped?: boolean; run?: symbol }
 
-/** Runs a command in its own process group and gives its exit code and output, killed after `limit` ms. */
+/** Runs a command in its own process group and gives its exit code and output. After `limit` ms it is stopped (`late`):
+ * TERM, so `stickpets check` stops its steps' own process groups too, then KILL 10 s later. */
 function sh(cwd: string, cmd: string, args: string[], into?: Updater, limit = 120_000) {
-  return new Promise<{ code: number; out: string }>((resolve, reject) => {
+  return new Promise<{ code: number; out: string; late: boolean }>((resolve, reject) => {
     const child = spawn(cmd, args, { cwd, detached: true, stdio: ['ignore', 'pipe', 'pipe'] })
     if (into) into.child = child
     let out = ''
     const take = (chunk: Buffer) => void (out = (out + chunk).slice(-200_000))
     child.stdout.on('data', take)
     child.stderr.on('data', take)
-    const timer = setTimeout(() => child.pid && process.kill(-child.pid, 'SIGKILL'), limit)
+    let late = false
+    let kill: NodeJS.Timeout | undefined
+    const group = (signal: NodeJS.Signals) => {
+      try {
+        if (child.pid) process.kill(-child.pid, signal)
+      } catch {}
+    }
+    const timer = setTimeout(() => {
+      late = true
+      group('SIGTERM')
+      kill = setTimeout(() => group('SIGKILL'), 10_000)
+    }, limit)
     child.on('error', reject)
     child.on('close', (code, signal) => {
       clearTimeout(timer)
+      clearTimeout(kill)
       if (into) into.child = undefined
-      resolve({ code: code ?? (signal ? 128 : 1), out })
+      resolve({ code: code ?? (signal ? 128 : 1), out, late })
     })
   })
 }
@@ -253,7 +266,7 @@ export function startUpdate(u: Updater, game: string, given: Source, health: () 
       const where = [...running.keys()].join(', ')
       const minutes = Math.round(CHECK_LIMIT / 60_000)
       failures.push(
-        check.code === 128
+        check.late
           ? `stickpets check took over ${minutes} minutes and was stopped${where ? `; still running: ${where}` : ''}`
           : `stickpets check stopped (exit ${check.code})${where ? `; still running: ${where}` : ''}`,
       )

@@ -37,6 +37,17 @@ Read the part an update brought with `git diff <before> HEAD -- sticks3/CHANGELO
   `aborted power-on`. Kept in NVS (`trial`) until another image is turned down. Before, a turned-down update
   didn't say whether it crashed, gave up or lost power.
 
+### Fixed
+
+- **The simulator could freeze as the stick started** (about one start in two hundred on a busy computer, such as a
+  Studio during its Update): LovyanGFX took a late thread for a debugger's breakpoint and waited for a frame that
+  `M5.begin()` never let it draw. `stickpets check` then sat on that step for half an hour. Its clock thread no
+  longer sees gaps (`sim/src/sim.cpp`).
+- **`stickpets check` stops a stalled step:** each step runs in a process group of its own, and one that runs over
+  15 minutes (`STICKPETS_STEP_LIMIT`) is stopped with all its processes and fails, named in the summary with its
+  last lines. Stopping `stickpets check` stops its steps too. `stall-check` tests it.
+- `studio/sync` says when the Studio gave no answer, and leaves the progress lines out of a red result.
+
 ## [0.2.0] - 2026-11-29
 
 ### Breaking changes

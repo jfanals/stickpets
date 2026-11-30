@@ -37,6 +37,8 @@ jobs:
           echo "$HOME/pio/bin" >>"$GITHUB_PATH"
       # The firmware builds need an update password; this one is thrown away with the build. Wi-Fi comes from the
       # stick's own storage (WIFI_FROM_NVS), as in the Studio.
+      - name: stall-check
+        run: sticks3/stall-check
       - name: stickpets check --strict
         env:
           WIFI_FROM_NVS: "1"

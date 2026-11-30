@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import signal
 import subprocess
 import threading
 import time
@@ -27,7 +28,11 @@ TOKENS = re.compile(
 )
 EXT_FOLDER = r"(?:family/)?extensions/(?P<extension>[^/\s:]+)"
 COMPILE_ERROR = re.compile(rf"(?:^|/)(?P<location>{EXT_FOLDER}/[^:]+:\d+):(?:\d+:)?\s*(?:fatal )?error:")
+# A step (a stick's sim/check, a replay, a device build) that runs longer than this has stalled: it is stopped and fails.
+# The slowest seen take under 3 minutes, on a busy Studio; STICKPETS_STEP_LIMIT sets other seconds.
+STEP_LIMIT = float(os.environ.get("STICKPETS_STEP_LIMIT", 15 * 60))
 OUTPUT_LOCK = threading.Lock()
+STOPPING = 0  # the signal that stopped stickpets: each step stops its own process group and no new one starts
 
 
 def say(message):
@@ -112,26 +117,64 @@ def elapsed(start):
     return f"{time.monotonic() - start:.0f}s"
 
 
+def stop(process):
+    """Stops a step's whole process group: TERM, then KILL for whatever is left 5 s later (a frozen simulator)."""
+    try:
+        os.killpg(process.pid, signal.SIGTERM)
+        process.wait(5)
+    except (ProcessLookupError, subprocess.TimeoutExpired):
+        pass
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+
+
+def stopped(signum, _):
+    """stickpets itself is stopped (the Studio's Update giving up, Ctrl-C). No locks here: the running steps see this
+    within a second and stop their groups at the same time, inside the Studio's 10 s before it KILLs stickpets."""
+    global STOPPING
+    STOPPING = signum
+
+
 def step(label, log, command, env, fallback, stick=None):
+    if STOPPING:
+        return f"{label}: not run, stickpets was stopped"
     start = time.monotonic()
+    beat = start + 45
+    stalled = False
     with log.open("w", encoding="utf-8") as output:
         try:
-            with subprocess.Popen(command, env=env, stdout=output, stderr=subprocess.STDOUT) as process:
+            # Its own process group, so stopping it reaches everything it started.
+            with subprocess.Popen(command, env=env, stdout=output, stderr=subprocess.STDOUT,
+                                  start_new_session=True) as process:
                 while True:
+                    left = STEP_LIMIT - (time.monotonic() - start)
+                    if STOPPING or left <= 0:
+                        stalled = not STOPPING
+                        stop(process)
+                        status = process.wait()
+                        break
                     try:
-                        status = process.wait(timeout=45)
+                        status = process.wait(timeout=min(1, left))
                         break
                     except subprocess.TimeoutExpired:
-                        say(f"… {label} {elapsed(start)}")
+                        if time.monotonic() >= beat:
+                            say(f"… {label} {elapsed(start)}")
+                            beat += 45
         except OSError as error:
             print(error, file=output)
             status = 1
-    result = f"{'FAIL' if status else 'ok'} {label} ({elapsed(start)}) — {log}"
-    if not status:
+        if stalled:
+            print(f"stickpets: no end after {STEP_LIMIT:g} s: stopped", file=output, flush=True)
+    result = f"{'FAIL' if status or stalled else 'ok'} {label} ({elapsed(start)}) — {log}"
+    if not status and not stalled:
         say(result)
         return None
     lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
     say("\n".join([result, *lines[-30:]]))
+    if stalled:
+        return f"{fallback}: stalled, stopped after {STEP_LIMIT:g} s (its last lines: {log})"
     return build_failure(stick, lines, fallback) if stick else fallback
 
 
@@ -163,6 +206,8 @@ def check_stick(stick, replays, jobs, languages=()):
 
 def check(args):
     start = time.monotonic()
+    for signum in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(signum, stopped)
     os.chdir(Path(__file__).resolve().parent)
     folders = [folder for root in ("extensions", "family/extensions")
                for folder in sorted(Path(root).glob("*")) if folder.is_dir()]
@@ -245,6 +290,9 @@ def check(args):
         # One save through adding and removing extensions.
         failures.append(step("save upgrades", LOGS / "upgrades.log", [str(upgrades)], None,
                              "save upgrades: sim/stickpets/check"))
+    if STOPPING:
+        say(f"stickpets: stopped by signal {STOPPING}, and its steps with it ({elapsed(start)})")
+        return 128 + STOPPING
     failures = list(dict.fromkeys(failure for failure in failures if failure))  # an extension on two sticks: once
     if failures:
         say(f"stickpets check: {len(failures)} failures ({elapsed(start)})\n"

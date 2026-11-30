@@ -1,5 +1,8 @@
 {
   "lander": {
-    "checks": [{"command": "sticks3/stickpets check", "timeout": 1200}]
+    "checks": [
+      {"command": "sticks3/stall-check", "timeout": 300},
+      {"command": "sticks3/stickpets check", "timeout": 1200}
+    ]
   }
 }
