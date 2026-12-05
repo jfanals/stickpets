@@ -1,7 +1,8 @@
 # Set up StickPets
 
 Every step to go from a new StickS3 to a child playing with their pet and changing it in the Studio. An agent (Claude
-Code, Pi) can follow this file for you: the README has the prompt. Commands run from this repository's folder.
+Code, Pi) can follow this file for you: the README has the prompt. Commands run from this repository's folder. To
+change the pet with your own coding agent instead, without the Studio, see [Without the Studio](#without-the-studio).
 
 ## 1. Choose the pet
 
@@ -90,8 +91,8 @@ screen. From now on every change your child says yes to reaches the stick by its
 Open `http://IP:4800` on your child's tablet or computer and add it to the home screen. Show them:
 
 - **Shake the egg** on the stick to hatch it.
-- In the Studio, tell Bun-Bun what to make. A builder works on it; **Try my changes** plays it in Play; saying yes
-  sends it to the stick.
+- In the Studio, tell Bun-Bun what to make. A builder works on it; its chip in Play's 🎮 Practice plays it; saying
+  yes sends it to the stick.
 
 ## Later
 
@@ -100,3 +101,42 @@ Open `http://IP:4800` on your child's tablet or computer and add it to the home 
   family's game, chats and settings live in the `bunny-studio_home` Docker volume and stay.
 - **Another stick:** step 4 with its own setup (a copy of a setup file in `sticks3/family/sticks/`).
 - **Something wrong?** `docker logs bunny-studio`, and [studio/README.md](studio/README.md).
+
+## Without the Studio
+
+A grown-up changes the pet with their own AI coding agent: [Codex](https://developers.openai.com/codex) (sign in
+with your ChatGPT account), [Claude Code](https://www.anthropic.com/claude-code) (your Claude account), Gemini CLI,
+Cursor or Pi. The agent reads [AGENTS.md](AGENTS.md): where a family's changes go, how to try them and how to put
+them on the stick. No Docker, and no computer needs to stay on.
+
+1. **Your own copy.** Fork this repository on GitHub and clone your fork (a cloud agent works on the fork), or clone
+   this one; then `git remote add upstream https://github.com/jfanals/stickpets.git` for later updates.
+2. **What the computer needs:** Git, [PlatformIO Core](https://docs.platformio.org/en/latest/core/installation/index.html)
+   (`pipx install platformio`) and, to play in the simulator, SDL2 (`brew install sdl2` on a Mac, or your Linux's
+   SDL2 development package). On Windows, use WSL 2 for the simulator and PowerShell for USB.
+3. **The pet:** step 1 above. For a stick in Spanish or Italian, its setup goes in `sticks3/family/sticks/`.
+4. **The first install over USB**, from `sticks3/` (back up the stick's original firmware first, as in step 4 above):
+
+   ```sh
+   WIFI_SSID='Our Wi-Fi' WIFI_PASSWORD='…' OTA_PASSWORD='a long password you keep' STICK=$PET pio run -e sticks3 -t upload
+   ```
+
+   Keep the update password somewhere safe (a password manager): the next updates over Wi-Fi need it.
+5. **Ask your agent** for a change in the repository's folder, for example:
+
+   ```text
+   Read AGENTS.md. My child wants a game where the pet catches falling stars. Make it for our dragon stick, try
+   it in the simulator and show me a screenshot, then run the checks. Ask me before you put it on the stick.
+   ```
+
+   It tries the change in the simulator (`sim/run`), runs `./stickpets check` and commits it. To put it on the stick
+   over Wi-Fi, with the stick awake: `STICK=$PET WIFI_FROM_NVS=1 OTA_PASSWORD='…' pio run -e ota -t upload` from
+   `sticks3/` (USB works too). Give the agent the passwords in the environment, never in the chat or a file.
+
+A **cloud agent** (Codex in ChatGPT, Claude Code on the web) can make and check the change on your GitHub copy and
+open a pull request, but it can't reach the stick: merge it, `git pull` at home, and flash from there.
+
+**Updates:** `git fetch upstream && git merge upstream/main`, then ask your agent to follow the `update-stickpets`
+skill: it checks every stick and fixes only your family's own extensions.
+
+You can start the Studio later on the same copy: your family's pets and games come along.

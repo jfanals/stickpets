@@ -16,6 +16,17 @@ chatting with friendly AI helpers.
 
 ![The Studio](docs/images/studio.png)
 
+## Two ways to change the pet
+
+- **The Studio** (below): for your child. A web page on a computer at home, with helpers in a Docker container that
+  keeps them away from your files; your child tries each change in a simulator and says yes before it reaches the
+  stick.
+- **Your own AI coding agent, without the Studio:** for a grown-up, or a child with one. Open Codex (with your
+  ChatGPT account), Claude Code, Gemini CLI or another agent on this repository; it reads [AGENTS.md](AGENTS.md),
+  changes the family's pets and games, tries them in the simulator and puts them on the stick. Nothing runs in the
+  background and nothing needs to stay on. The agent works on your computer with your files, without the Studio's
+  container, so watch what it does. See [Without the Studio](SETUP.md#without-the-studio).
+
 ## What you need
 
 - A **StickS3** and a USB-C cable.
