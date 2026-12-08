@@ -37,3 +37,22 @@ test('a stick keeps the sent try-out through unrelated landings until the builde
   assert.equal(stick.target, git('rev-parse', '--short=7', 'HEAD'))
   assert.equal(stick.chosen, undefined)
 })
+
+test('only My stick’s kept version is news for Bun-Bun, never a friend’s stick', async () => {
+  const game = join(home, 'news-game')
+  mkdirSync(game)
+  const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@local', ...args], { cwd: game })
+  git('init', '-q', '-b', 'main')
+  git('commit', '-qm', 'The game', '--allow-empty')
+  const sha = '0123456789abcdef'
+  const keeps = async (id: string) => {
+    const stick = newStick(id, 'starter')
+    stick.game = game
+    stick.attempt = { target: '123abcd', sha, at: Date.now() - 10 * 60_000, tries: 1 }
+    await hello(stick, `firmware 123abcd trusted 1 wifi saved image ${sha} rejected -`, 'starter', undefined, stick.generation)
+    assert.equal(stick.attempt, undefined) // settled as kept
+    return stick.news ?? []
+  }
+  assert.deepEqual(await keeps('mine'), [{ target: '123abcd', from: undefined }])
+  assert.deepEqual(await keeps('020000000001'), [])
+})

@@ -542,7 +542,9 @@ function decide(stick: Stick): Image | undefined {
   const sent = stick.attempt
   const kept = sent && running === sent.sha && trusted === '1'
   if (sent && rejected === sent.sha) stick.failed[sent.target] = 'rolled back'
-  if (sent && kept) stick.news = [...(stick.news ?? []), { target: sent.target, from: sent.from }]
+  // Only My stick's news goes to Bun-Bun: a friend's stick is managed here but isn't the child's to play with, and
+  // a 📟 line about it read as news about My stick.
+  if (sent && kept && stick.id === 'mine') stick.news = [...(stick.news ?? []), { target: sent.target, from: sent.from }]
   if (sent && (rejected === sent.sha || kept)) stick.attempt = undefined
   // Remembered by image, not by what was on offer: an image downloaded just before the target moved on can still
   // come back turned down, and must never be offered again under any commit.

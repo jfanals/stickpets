@@ -291,7 +291,7 @@ const helperOf = (host: Host, copy: string) =>
 const worktreeOf = (host: Host, helper: number) => join(host.home, 'worktrees', String(helper))
 
 /**
- * A stick kept a new version: Bun-Bun hears which one (once by stick and commit), so "it's on your stick" is news
+ * My stick kept a new version: Bun-Bun hears which one (once by stick and commit), so "it's on your stick" is news
  * from the stick, not a promise. False when Bun-Bun isn't there yet (the stick tells again on its next check).
  */
 async function tellBunBun(host: Host, stick: Stick, { target, from }: News) {
@@ -302,7 +302,7 @@ async function tellBunBun(host: Host, stick: Stick, { target, from }: News) {
   const helper = from ? helperOf(host, from) : undefined
   const builder = helper === undefined ? undefined : builders(conversations, practice(host)).jobs[helper]
   const title = builder && conversations.find((c) => c.id === helper)?.title
-  const which = stick.name ?? (stick.id === 'mine' ? 'My stick' : `The ${petWord(join(stick.game!, 'sticks3'), stick.pet)} stick`)
+  const which = stick.name ?? 'My stick' // only My stick has news (stick.ts)
   const version = builder ? `${builder.name}’s try-out ${builder.emoji}${title ? `: ${title}` : ''}`
     : from ? 'a builder’s try-out' : 'your game with everything you said yes to'
   await conversation.submit({

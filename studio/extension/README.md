@@ -54,9 +54,9 @@ image puts this folder in its Ultimate clone as the built-in `studio` extension 
   restarts. A builder's version leaves the shelf when its worktree goes away.
 - **Connected sticks** (`stick.ts`, `door.ts`): it calls the door on port 4802 (`studio/STICK-LINK.md`) with hello,
   its screen and downloads; the Studio builds the family's newest game from a setup matching the stick's pet and offers it in a hello's answer. `pair` makes My stick's token and answers the address it calls.
-  Play's 📟 My stick shows its last screen from the door. When a stick keeps a version it got from here, Bun-Bun gets a
-  📟 note once (`stick-kept:<stick>:<commit>`; the stick's journal keeps it until told), so it tells her it's on her
-  stick when it really is.
+  Play's 📟 My stick shows its last screen from the door. When My stick keeps a version it got from here, Bun-Bun gets a
+  📟 note once (`stick-kept:mine:<commit>`; the stick's journal keeps it until told), so it tells her it's on her
+  stick when it really is. A friend's stick gets no note: Bun-Bun read one as news about hers.
   The home pet in `~/.ultimate/stickpets.json` is
   Play's default and the pet for legacy `mine`. Pet labels use `animal` from the pet's extension manifest.
 - **Access:** `server.ts` admits the home network at `STUDIO_ORIGINS` (the family supplies this list during deploy) with no
