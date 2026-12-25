@@ -206,26 +206,30 @@
   padding: 12px 16px;
 }
 /* Her chat shows what the agents say to her, not how they work: only her messages, their messages and questions, and
-   final answers. No steps, tool lines, errors, landing reports, folds or reload notes; no models or prompt notes. */
+   final answers. No steps, tool lines, errors, landing reports, folds, briefs or reload notes; no names or models. */
 .studio
   [data-ui='transcript']
   > [data-entry-id]:not(
     :has(> [data-from='user'], > [data-ui='message-card'], [data-ui='message-card'], [data-message-pointer], > [data-final])
   ),
-.studio [data-ui='transcript'] > button[data-between],
+.studio [data-ui='transcript'] > [data-entry-id]:has([data-handoff]),
+.studio [data-ui='transcript'] [data-tool-call-id]:not(:has([data-ui='message-card'])),
+.studio [data-ui='transcript'] [data-final] > :first-child, /* the agent's name in Ultimate, over each answer */
+.studio [data-ui='transcript'] [data-message-report] > header,
 .studio [data-ui='transcript'] [data-lander-report],
+.studio [data-ui='offscreen-questions'], /* a pill pointing at a question scrolled out of sight */
 .studio [data-ui='transcript'] .text-warning:has(> [class*='lucide-rotate-cw']) > *,
 .studio [data-ui='tool'],
 .studio [data-ui='transcript-steps'],
+.studio [data-ui='live-work'],
 .studio [data-ui='transcript-meta'],
 .studio [data-ui='status-line'],
 .studio [data-ui='conversation-header'],
-.studio [data-ui='turn-header'],
 .studio [data-ui='message-card'] > header,
 .studio [data-models-switch], /* Grown-ups changed the helpers' model */
+.studio [data-prompt-bar], /* Ultimate's offers to @ultimate's owner (compact, clean up) */
 .studio [data-ui='composer'] button.max-w-56,
 .studio [data-voice='blocked'],
-.studio [data-screen-recorder], /* no screen recording or dictation settings either */
 .studio [title='Dictation settings'] {
   display: none !important;
 }

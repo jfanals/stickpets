@@ -16,6 +16,22 @@ mkdir -p .ultimate/agents .pi/agent bunny
 for file in settings.json house-rules.md; do
   [ -e ".ultimate/$file" ] || cp "/opt/studio/seed/$file" ".ultimate/$file"
 done
+# A family's settings from before Ultimate v2 (2026.12) turn off extensions it no longer has: drop those names, and turn
+# off v2's new ones the Studio has no place for, as the seed does. What the family turned on stays on.
+node -e '
+  const fs = require("fs"), file = ".ultimate/settings.json"
+  const settings = JSON.parse(fs.readFileSync(file, "utf8")), { enable = [], disable = [] } = settings.extensions ?? {}
+  const gone = ["debug", "dream", "info", "page-agent", "reel", "review", "share", "side-chat", "splash", "voice-live"]
+    .filter((name) => disable.includes(name) && !fs.existsSync(`.ultimate/extensions/${name}`))
+  if (gone.length) {
+    const seed = JSON.parse(fs.readFileSync("/opt/studio/seed/settings.json", "utf8")).extensions.disable
+    const kept = disable.filter((name) => !gone.includes(name))
+    settings.extensions.disable = [...new Set([...kept, ...seed.filter((name) => !enable.includes(name))])]
+    fs.writeFileSync(file + ".new", JSON.stringify(settings, null, 2) + "\n", { mode: fs.statSync(file).mode })
+    fs.renameSync(file + ".new", file)
+    console.log("start: brought ~/.ultimate/settings.json to Ultimate v2")
+  }
+'
 for old in extensions/studio extensions/agent; do
   [ ! -e ".ultimate/$old" ] || echo "start: ~/.ultimate/$old replaces the built-in Studio; an old copy? (studio/migrate)" >&2
 done

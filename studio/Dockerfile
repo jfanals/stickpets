@@ -20,7 +20,9 @@ ENV PLATFORMIO_CORE_DIR=/opt/platformio
 COPY --chown=node:node sticks3 /tmp/sticks3
 RUN mkdir -p /opt/platformio && chown node:node /opt/platformio
 USER node
-RUN cd /tmp/sticks3 && { [ "$PIO_PREFETCH" = 0 ] || STICK=starter pio pkg install -s -e sticks3 -e sim; } && rm -rf /tmp/sticks3
+# Up to three tries: the downloads are large, and a next try keeps what is already installed.
+RUN cd /tmp/sticks3 && export STICK=starter && get() { pio pkg install -s -e sticks3 -e sim; } \
+  && { [ "$PIO_PREFETCH" = 0 ] || get || get || get; } && rm -rf /tmp/sticks3
 
 # Ultimate at the pinned upstream commit (studio/ULTIMATE_PIN): a tested default, bumped about monthly.
 ARG ULTIMATE_REPO=https://github.com/HazAT/ultimate

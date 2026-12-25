@@ -99,6 +99,8 @@ Open `http://IP:4800` on your child's tablet or computer and add it to the home 
 - **New StickPets versions:** Grown-ups → **Update**. Your family's own pets and games in `sticks3/family/` stay.
 - **A new Studio image** (Ultimate or the Studio changed): `git pull`, then `STUDIO_HOST=local studio/deploy`. The
   family's game, chats and settings live in the `bunny-studio_home` Docker volume and stay.
+  Back the volume up first; an image from before December 2026 can't open it again afterwards
+  ([studio/README.md](studio/README.md)).
 - **Another stick:** step 4 with its own setup (a copy of a setup file in `sticks3/family/sticks/`).
 - **Something wrong?** `docker logs bunny-studio`, and [studio/README.md](studio/README.md).
 

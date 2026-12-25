@@ -12,6 +12,7 @@ import { defineExtension, defineTool, GenerationTask, hook, section, type Conver
 import { num, obj, opt, str } from '@earendil-works/pi-schema'
 import { sendReason, stepText, strings, type SendReason } from './strings.ts'
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context'
+import { AutomationsApi, type AutomationsService } from '@ultimate/extensions/automations/api.ts'
 import { bunbunOf, builders, type Practice } from './builders.ts'
 import { openDoor } from './door.ts'
 import { PET_ID, petWord, setupOf } from './pets.ts'
@@ -39,6 +40,7 @@ type Host = {
   projectRoot: string
   home: string
   access: { allow(rule: { origin: string; verify(): { login: string; name?: string } }): () => void }
+  need(api: typeof AutomationsApi): AutomationsService
   resource<T>(key: string, create: () => T): T
   // A promise, always: the core boots only once each settles. `opened` is disposed when that open ends (a core
   // swap's release, a reload, shutdown).
@@ -46,6 +48,7 @@ type Host = {
   conversations(): Parameters<typeof builders>[0]
   extensions(): { name: string; enabled: boolean; facets: { server: boolean }; server?: { error?: string } }[]
   harness(): SpendHarness & {
+    commit<T>(body: (tx: Tx) => Promise<T>, context: typeof BACKGROUND_CONTEXT): Promise<T>
     conversation(id: number, context: typeof BACKGROUND_CONTEXT): Promise<{
       submit(input: { type: 'input'; content: string; requestId: string; whenBusy: 'followUp'; entry: { kind: 'pi.user'; data: { stick: string } } }, context: typeof BACKGROUND_CONTEXT): Promise<unknown>
     } | undefined>
@@ -197,12 +200,18 @@ export default function studio(host: Host) {
       return stick
     }, opened)
   })
+  // Ultimate's two-weekly housekeeping has Bun-Bun offer to tidy old conversations and back up: not a child's chore.
+  const automations = host.need(AutomationsApi)
+  host.onOpen(async () => {
+    await host.harness().commit((tx: Tx) => automations.ensure(tx,
+      { key: 'cleanup', name: 'Cleanup', schedule: 'every 14d', subscribers: ['@ultimate'], enabled: false }), BACKGROUND_CONTEXT)
+  })
   return defineExtension({
     name: 'studio',
     // The family's house rules (~/.ultimate/house-rules.md) and language, for every agent.
     sections: [section('house_rules', () => houseRules())],
     hooks: [
-      // Pi upstream: @earendil-works/pi-durable@1.7.0 — patched transactional beforeInput hook (as Ultimate's own).
+      // Pi upstream: @earendil-works/pi-durable@1.11.0 — patched transactional beforeInput hook (as Ultimate's own).
       hook(GenerationTask, {
         // Her first word to Bun-Bun after hours away gets a note asking for a short recap first. Only an input that
         // starts a run passes here: one steered into a run Bun-Bun is already in gets no recap (rare: its runs are short).
@@ -310,7 +319,7 @@ async function tellBunBun(host: Host, stick: Stick, { target, from }: News) {
     content: `📟 ${which} has ${version} ✓`,
     requestId: `stick-kept:${stick.id}:${target}`,
     whenBusy: 'followUp',
-    // Pi upstream: @earendil-works/pi-durable@1.7.0 — patched to let a `pi.user` input entry carry data.
+    // Pi upstream: @earendil-works/pi-durable@1.11.0 — patched to let a `pi.user` input entry carry data.
     entry: { kind: 'pi.user', data: { stick: stick.id } }, // not the child's own word (the recap clock)
   }, BACKGROUND_CONTEXT)
   console.log(`studio: told Bun-Bun ${stick.id} kept ${target.slice(0, 7)}`)

@@ -3,9 +3,9 @@
   "extensions": {
     "enable": ["parallel"],
     "disable": [
-      "activity", "browser", "claude-code", "context", "debug", "dream", "fast", "goal", "info", "instance",
-      "keep-warm", "mcp", "page-agent", "pause", "projects", "reel", "review", "self", "setup", "share", "side-chat",
-      "splash", "status", "status-line", "system", "tasks", "ui", "update"
+      "activity", "browser", "claude-code", "compact-transcript", "context", "diff", "fast", "gemini-voice", "goal",
+      "instance", "keep-warm", "launcher", "mcp", "open", "openai-voice", "pause", "projects", "self", "setup",
+      "shortcuts", "status", "status-line", "system", "tasks", "threads", "ui", "update"
     ]
   }
 }

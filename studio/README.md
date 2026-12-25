@@ -83,6 +83,19 @@ settings with secret values redacted, without running Docker or SSH.
   older, unmarked directory is in the way, inspect it and move it aside before retrying. Back up the Docker volume
   and deployment settings before changing the image. A deployment from before the extension was
   built in runs `studio/migrate` first: it removes identical old built-ins and saves changed files or overlays.
+- **From an image before December 2026** (Ultimate v2): back up the volume first, because the old image can't open it
+  afterwards: `docker stop bunny-studio`, then `docker run --rm --entrypoint tar -v bunny-studio_home:/home/node:ro
+  bunny-studio -C /home/node -czf - . >~/bunny-studio-backup.tgz` (one line; it holds keys and Wi-Fi details, so keep
+  it private), then deploy. The new image opens the family's chats, builders and settings as they are, and its first
+  start updates the list of extensions in `~/.ultimate/settings.json`. If the page stays empty and `docker logs
+  bunny-studio` says “Ultimate stopped before it opened the history”, nothing was changed: the family had used
+  Ultimate's chapters, or work of a removed feature was unfinished. Convert it once with the version in between, in
+  the Studio's own image:
+  1. `docker stop bunny-studio`
+  2. `docker run --rm -it --init --entrypoint bash -v bunny-studio_home:/home/node bunny-studio -c
+     'ULTIMATE_CLONE=~/.ultimate/clone-v2026.12.2 npx -y ultimate --ref v2026.12.2 ~/esp32 --no-open'`
+     (one line), and Ctrl+C once it says `supervisor: ready`
+  3. `docker start bunny-studio`; then delete `~/.ultimate/clone-v2026.12.2` in the volume.
 - **Test:** `ULTIMATE=/path/to/ultimate studio/doctor` builds and checks the image in local Docker, runs Chrome and
   drives two pretend sticks (`link-check` and `pretend-stick`). Supply the model settings to test a real chat.
   Stop and remove its Docker objects with `studio/doctor stop`. Run it before changing `ULTIMATE_PIN`. It first

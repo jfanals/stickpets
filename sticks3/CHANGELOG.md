@@ -47,6 +47,13 @@ Read the part an update brought with `git diff <before> HEAD -- sticks3/CHANGELO
   `aborted power-on`. Kept in NVS (`trial`) until another image is turned down. Before, a turned-down update
   didn't say whether it crashed, gave up or lost power.
 
+### Changed
+
+- **Newer versions underneath:** M5Unified and M5GFX 0.3.2, M5PM1 pinned at 1.0.7, and the Studio on Ultimate v2
+  (2026.12). A Studio built before this needs a new image, and a backup first: "From an image before December 2026" in
+  [studio/README.md](../studio/README.md). The stick's platform stays at espressif32 8.0.0, because its firmware
+  doesn't build on 9.0.0 (Arduino core 4, ESP-IDF 6.1) yet.
+
 ### Fixed
 
 - **The simulator could freeze as the stick started** (about one start in two hundred on a busy computer, such as a
@@ -57,6 +64,7 @@ Read the part an update brought with `git diff <before> HEAD -- sticks3/CHANGELO
   15 minutes (`STICKPETS_STEP_LIMIT`) is stopped with all its processes and fails, named in the summary with its
   last lines. Stopping `stickpets check` stops its steps too. `stall-check` tests it.
 - `studio/sync` says when the Studio gave no answer, and leaves the progress lines out of a red result.
+- Bun-Bun can remember a child's ideas and likes again: Ultimate had stopped offering it the `remember` tool.
 
 ## [0.2.0] - 2026-11-29
 

@@ -11,9 +11,10 @@ image puts this folder in its Ultimate clone as the built-in `studio` extension 
   login dialog through `auth.login`, Log out for a login stored here), the model the helpers (`default`) and quick
   jobs (`fast`, `tiny`) run on, saved with `saveFamilies` and taken by Bun-Bun at once, what it cost (`spend`),
   **Update** and the versions (`about`). With no account connected her chat says to ask a grown-up.
-- **Agents** (`agents/`): Bun-Bun (`ultimate.md`, with `ultimate.overlay.md` adding `branch`) and her builders
-  (`coordinator.md`). They load as built-ins; a family changes one with an overlay in `~/.ultimate/agents/<name>.md`
-  (`addTools: []` in its frontmatter, then their text), which Ultimate appends under "User additions".
+- **Agents** (`agents/`): Bun-Bun (`ultimate.md`, with `ultimate.overlay.md` adding `branch` and `remember`) and her
+  builders (`coordinator.md`). They load as built-ins; a family changes one with an overlay in
+  `~/.ultimate/agents/<name>.md` (`addTools: []` in its frontmatter, then their text), which Ultimate appends under
+  "User additions".
 - **House rules:** `~/.ultimate/house-rules.md` (seeded once from `studio/seed/`, then the family's) goes to every
   agent as the `house_rules` prompt section, with "speak Spanish/Italian" when `~/.ultimate/stickpets.json` says
   `"language": "es"` or `"it"` (its screen follows it too).
